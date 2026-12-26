@@ -1,0 +1,9 @@
+target/
+node_modules/
+tests/out/
+
+# Los datos personales nunca van al repositorio.
+*.contablepon
+*.xlsx
+*.csv
+!core/tests/fixtures/*.xlsx
