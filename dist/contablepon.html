@@ -48,6 +48,7 @@ button, select, input, .menu-row { font: inherit; color: inherit; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--edge); border-radius: 10px; background: var(--surface); cursor: pointer; font-weight: 500; }
 button:hover { background: var(--hover); }
 button:disabled { opacity: .4; cursor: default; }
+.tools button:disabled { display: none; }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 button.primary:hover { filter: brightness(1.1); }
 button.secondary { border-color: var(--accent); color: var(--accent); }
@@ -64,6 +65,11 @@ input[aria-invalid] { border: 2px solid var(--danger); }
 ::placeholder { color: var(--muted); opacity: 1; }
 kbd { font: .8125rem ui-monospace, monospace; background: var(--hover); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; color: var(--muted); }
 summary { cursor: pointer; padding: 10px 0; }
+.more > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; width: fit-content; color: var(--accent); font-weight: 500; list-style: none; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::before { content: ""; width: 7px; height: 7px; margin: 0 4px 2px 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; }
+.more[open] > summary::before { transform: rotate(45deg); }
+.more > .form { padding-top: 6px; }
 
 /* Barra superior */
 #top { display: flex; align-items: center; gap: 12px; padding: 6px 12px 6px 20px; min-height: 56px; }
@@ -91,13 +97,12 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 .total strong { font-size: 1.125rem; line-height: 1.3; }
 .total:first-child strong { font-size: 1.6rem; letter-spacing: -.02em; }
 .total:first-child strong + strong { font-size: 1.125rem; letter-spacing: 0; }
-#side h2 { font-size: .875rem; color: var(--muted); font-weight: 500; padding: 0 0 6px; }
+#side h2 { display: flex; justify-content: space-between; gap: 12px; font-size: .875rem; color: var(--muted); font-weight: 500; padding: 0 0 6px; }
 .accounts { list-style: none; display: grid; gap: 2px; }
-.accounts a { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; margin: 0 -12px; min-height: 60px; align-items: center; border-radius: 12px; color: inherit; text-decoration: none; }
+.accounts a { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; margin: 0 -12px; min-height: 52px; align-items: center; border-radius: 12px; color: inherit; text-decoration: none; }
 .accounts a:hover { background: var(--hover); }
-.accounts a[aria-current] { background: var(--surface); box-shadow: inset 3px 0 var(--accent); }
+.accounts a[aria-current] { background: var(--soft); }
 .accounts .name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-.accounts small { display: block; }
 .sums { display: grid; text-align: right; white-space: nowrap; }
 .add-account { border-style: dashed; background: transparent; flex: none; }
 
@@ -112,19 +117,24 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 .tile span { color: var(--muted); font-size: .875rem; font-weight: 400; }
 .tile strong { font-size: clamp(1.1rem, 2.4vw, 1.75rem); line-height: 1.25; letter-spacing: -.02em; }
 .tile[aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.single { display: grid; }
+.single span { color: var(--muted); }
+.single strong { font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1.15; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .adders { display: flex; gap: 12px; margin: 16px 0; }
 .adders button { flex: 1; min-height: 50px; }
-.stats { display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 20px 2px; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 36px; }
+.stats + .chart { margin-top: 14px; }
 .stats dt { color: var(--muted); font-size: .875rem; }
 .stats dd { font-weight: 600; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin-top: 16px; }
-.panel h2 { margin-bottom: 10px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+.panel-head input { max-width: 280px; }
 .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--warn-soft); border-radius: 10px; padding: 10px 14px; margin: 12px 0; font-size: .9375rem; }
 .notice .ico { color: var(--warn); }
 .empty { color: var(--muted); padding: 24px 0; text-align: center; }
 
 /* Gráfico */
-.chart { position: relative; height: 170px; touch-action: pan-y; border-radius: 8px; }
+.chart { position: relative; height: 140px; touch-action: pan-y; border-radius: 8px; }
 .chart text { fill: var(--muted); font-size: 12px; }
 .chart .grid { stroke: var(--line); }
 .chart .axis { stroke: var(--edge); }
@@ -136,29 +146,29 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 .tip span { color: var(--muted); }
 
 /* Movimientos */
-.filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.filters > * { flex: 1 1 150px; width: auto; min-width: 0; }
-.filters input { flex-grow: 2; }
-.found { padding: 12px 0 0; color: var(--muted); font-size: .875rem; }
+.found { padding: 6px 0 0; color: var(--muted); font-size: .875rem; }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-weight: 500; }
 .num { text-align: right; white-space: nowrap; }
-.moves thead th { font-size: .8125rem; color: var(--muted); padding: 12px 0 0; }
+.moves thead th { font-size: .8125rem; color: var(--muted); padding: 6px 0 0; }
 .month th { padding: 18px 0 6px; font-weight: 600; font-size: .9375rem; }
+.month small { margin-left: 10px; }
+.month.quiet :is(th, td) { padding-block: 8px; vertical-align: baseline; }
+.quiet td { color: var(--muted); font-size: .875rem; }
 .line { position: relative; }
 .line td { padding: 9px 0; border-top: 1px solid var(--line); vertical-align: middle; }
 .line td:nth-child(2) { width: 100%; padding-right: 14px; }
 .line td > div { display: flex; align-items: center; gap: 12px; min-height: 38px; }
-.line .date { color: var(--muted); font-size: .875rem; white-space: nowrap; padding-right: 14px; }
+.line .date { color: var(--muted); font-size: .875rem; white-space: nowrap; padding-right: 14px; min-width: 38px; }
 .line abbr { text-decoration: none; margin-left: 3px; }
 .glyph { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--soft); color: var(--accent); }
 .glyph .ico { width: 17px; height: 17px; }
 .repayment .glyph { background: var(--warn-soft); color: var(--back); }
-.adjust .glyph, .inflation .glyph, .opening .glyph { background: var(--hover); color: var(--muted); }
+.adjust .glyph, .opening .glyph { background: var(--hover); color: var(--muted); }
 .what { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .line .amount { font-weight: 600; }
-.line .balance { color: var(--muted); padding-left: 22px; }
-.inflation .what > span, .inflation .amount { font-weight: 400; color: var(--muted); }
+.moves .balance { color: var(--muted); padding-left: 22px; }
+.inflation td, .inflation .amount { font-weight: 400; color: var(--muted); font-size: .875rem; }
 /* El botón ocupa toda la fila: se toca en cualquier lado. */
 .open { all: unset; cursor: pointer; font-weight: 500; }
 .open::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
@@ -172,12 +182,15 @@ th { text-align: left; font-weight: 500; }
 .welcome .notice { color: var(--ink); }
 .stack { display: grid; gap: 10px; margin-top: 8px; }
 .stack button { min-height: 50px; }
-.stack .link { min-height: 44px; }
+.stack .link, .others .link { min-height: 44px; }
+.others { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; }
 
 /* Diálogos */
 dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); overflow: auto; }
 dialog.wide { width: min(980px, calc(100% - 24px)); }
 dialog::backdrop { background: #0007; }
+dialog[open] { animation: enter .16s ease-out; }
+@keyframes enter { from { opacity: 0; transform: translateY(12px); } }
 dialog > * { padding: 0 22px; }
 dialog > :last-child { padding-bottom: 20px; }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 8px 22px; }
@@ -188,8 +201,10 @@ dialog > :last-child { padding-bottom: 20px; }
 .row.three { grid-template-columns: 1.4fr 1fr 1fr; }
 .field label { display: grid; gap: 4px; }
 .field label > span, legend { font-size: .875rem; color: var(--muted); padding: 0; }
+.preview { float: right; font-weight: 600; color: var(--ink); }
 .field .amount { font-size: 1.25rem; font-weight: 600; min-height: 48px; }
-.hint { font-size: .875rem; color: var(--muted); min-height: 1.3em; }
+.hint { font-size: .875rem; color: var(--muted); }
+.hint:empty { display: none; }
 .form > .hint { margin-top: -8px; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .problem { display: flex; gap: 6px; color: var(--danger); font-size: .875rem; margin-top: 6px; }
@@ -214,7 +229,7 @@ dialog > .actions { justify-content: flex-end; margin-top: 18px; }
 .issues { display: grid; gap: 8px; padding-left: 20px; margin-bottom: 12px; }
 .category { display: flex; align-items: center; gap: 10px; }
 .category input { flex: 1; min-width: 0; }
-.category .hint { white-space: nowrap; min-height: 0; }
+.category .hint { white-space: nowrap; min-width: 60px; text-align: right; }
 .keys th { width: 130px; padding: 4px 0; }
 pre { margin: 0; padding: 14px; background: var(--bg); border-radius: 12px; font: .9375rem/1.5 inherit; font-family: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 
@@ -235,7 +250,8 @@ pre { margin: 0; padding: 14px; background: var(--bg); border-radius: 12px; font
   .tiles { gap: 8px; }
   .tile { padding: 12px; }
   .panel { padding: 14px; }
-  .moves thead, .line .balance { display: none; }
+  .moves thead, .balance { display: none; }
+  .month small { display: block; margin: 0; }
   .month th { padding-top: 14px; }
   .line .date { padding-right: 10px; }
   .line td:nth-child(2) { padding-right: 8px; }
@@ -248,12 +264,14 @@ pre { margin: 0; padding: 14px; background: var(--bg); border-radius: 12px; font
   .row.three { grid-template-columns: 1.3fr 1fr; }
   .row.three > :last-child { grid-column: 1 / -1; }
   .stats { gap: 8px 22px; }
+  /* El diálogo sube desde abajo, cerca del pulgar. */
+  dialog, dialog.wide { width: 100%; max-width: 100%; margin-bottom: 0; border-width: 1px 0 0; border-radius: 20px 20px 0 0; }
   dialog > * { padding-inline: 16px; }
   .actions .grow { display: none; }
   .actions button { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  * { transition: none !important; animation: none !important; }
 }
 @media (forced-colors: active) {
   .choice input:checked + span, .tile[aria-checked="true"], .accounts a[aria-current] { outline: 3px solid Highlight; }
@@ -262,7 +280,7 @@ pre { margin: 0; padding: 14px; background: var(--bg); border-radius: 12px; font
 @media print {
   :root, :root[data-theme] { color-scheme: light; --bg: #fff; --surface: #fff; --ink: #000; --muted: #444; --line: #ccc; --accent: #176b55; }
   html, body { height: auto; display: block; }
-  #top, #side, #toast, .skip, .adders, .filters, .head button, .notice .link, .glyph, .panel:has(.chart), dialog { display: none !important; }
+  #top, #side, #toast, .skip, .adders, #search, .head button, .notice .link, .glyph, .panel:has(.chart), dialog { display: none !important; }
   #layout, #main, body[data-screen] #main { display: block; overflow: visible; padding: 0; }
   .panel { border: 0; padding: 0; }
   .line, .month { break-inside: avoid; }
@@ -290,7 +308,7 @@ pre { margin: 0; padding: 14px; background: var(--bg); border-radius: 12px; font
   <button data-menu="open">Abrir archivo…</button>
   <button data-menu="new">Empezar de cero…</button>
   <hr>
-  <button data-menu="import">Importar planilla .xlsx…</button>
+  <button data-menu="import">Importar una planilla…</button>
   <button data-menu="csv">Exportar todo a CSV</button>
   <hr>
   <button data-menu="rates">Inflación mensual</button>
@@ -407,6 +425,10 @@ const money = (cents, currency) => minus(moneyFormat[currency].format(cents / 10
 const signed = (cents, currency) => minus(moneyFormat[`${currency}+`].format(cents / 100));
 /** Como se escribiría a mano: `1500,5` */
 const editable = (cents) => (cents / 100).toLocaleString("es-AR", { useGrouping: false, maximumFractionDigits: 2 });
+/** Para los listados: sin centavos en pesos, y en dólares solo si los hay. El detalle siempre es exacto. */
+const brief = (cents, currency) => minus(new Intl.NumberFormat("es-AR", {
+  style: "currency", currency, signDisplay: "negative", ...(currency === "ARS" ? { maximumFractionDigits: 0 } : { trailingZeroDisplay: "stripIfInteger" }),
+}).format(cents / 100));
 const percent = (rate) => `${(rate / 100).toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} %`;
 const compact = (cents) => minus((cents / 100).toLocaleString("es-AR", { notation: "compact", maximumFractionDigits: 1 }));
 
@@ -472,6 +494,8 @@ function showProblem(form, error) {
   const input = error.field && form.elements[error.field];
   const message = h("p", { class: "problem", id: "problem", role: "alert" }, icon("alert"), error.message);
   if (input instanceof Element) {
+    const folded = input.closest("details");
+    if (folded) folded.open = true;
     input.setAttribute("aria-invalid", "true");
     input.setAttribute("aria-describedby", "problem");
     input.closest(".field").append(message);
@@ -491,11 +515,15 @@ function clearProblems(form) {
 const field = (label, input, hint) =>
   h("div", { class: "field" }, h("label", {}, h("span", {}, label), input), hint && h("p", { class: "hint" }, hint));
 
-/** Grupo de opciones excluyentes con aspecto de botones. `options`: [valor, texto, ícono]. */
-const choice = (legend, name, options, current, { hideLegend = false } = {}) =>
+/** Lo que casi nunca hace falta, a un clic. */
+const more = (label, open, ...content) =>
+  h("details", { class: "more", open }, h("summary", {}, label), h("div", { class: "form" }, content));
+
+/** Grupo de opciones excluyentes con aspecto de botones. `options`: [valor, texto, ícono]. Si es `optional`, se puede destildar. */
+const choice = (legend, name, options, current, { hideLegend = false, optional = false } = {}) =>
   h("fieldset", { class: "choice" }, h("legend", { class: hideLegend && "sr" }, legend),
     h("div", {}, options.map(([value, label, glyph]) =>
-      h("label", {}, h("input", { type: "radio", name, value, checked: value === current }), h("span", {}, glyph && icon(glyph), label)))));
+      h("label", {}, h("input", { type: optional ? "checkbox" : "radio", name, value, checked: value === current, onchange: optional && onlyOne }), h("span", {}, glyph && icon(glyph), label)))));
 
 function download(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -510,6 +538,9 @@ function pickFile(accept) {
     input.addEventListener("cancel", () => resolve());
     input.click();
   });
+}
+function onlyOne({ target }) {
+  for (const other of target.closest("fieldset").querySelectorAll("input")) if (other !== target) other.checked = false;
 }
 
 // Dónde viven los datos: un archivo del usuario y, además, una copia de recuperación en el navegador.
@@ -827,7 +858,7 @@ const rates = (() => {
 
 // Evolución del saldo al cierre de cada mes. Los mismos valores están en la tabla de movimientos.
 
-const HEIGHT = 170;
+const HEIGHT = 140;
 const PAD = { top: 12, right: 12, bottom: 24, left: 52 };
 
 /** Marcas redondas que cubren el rango, incluido el cero. */
@@ -920,13 +951,11 @@ const KINDS = {
   own: { loan: "Ingreso", repayment: "Retiro", adjust: "Ajuste", opening: "Saldo inicial" },
 };
 const KIND_ICONS = { loan: "out", repayment: "in", adjust: "adjust", opening: "opening" };
+/** Solo los que no se explican solos. */
 const KIND_HINTS = {
-  loan: "Le diste plata o pagaste algo suyo. El saldo sube.",
-  repayment: "Te devolvió plata, o te dio o pagó algo a vos. El saldo baja.",
   adjust: "Corrige el saldo. Usá un importe negativo para bajarlo.",
   opening: "Lo que ya había antes de empezar a registrar.",
 };
-const OWN_HINTS = { ...KIND_HINTS, loan: "Sumaste plata a este fondo.", repayment: "Sacaste plata de este fondo." };
 const METHODS = { cash: "Efectivo", transfer: "Transferencia" };
 
 const formData = (form) => Object.fromEntries(new FormData(form));
@@ -935,50 +964,52 @@ const formData = (form) => Object.fromEntries(new FormData(form));
 function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
   const accounts = state.view.accounts.filter((a) => !a.archived || a.id === account);
   const kindOf = (id) => accounts.find((a) => a.id === +id)?.kind ?? "loan";
-  let again = false;
   const start = item ?? { kind, currency, date: today(), note: "", category: "" };
 
   const amount = h("input", {
     name: "amount", inputmode: "decimal", autocomplete: "off", required: true, placeholder: "0,00", class: "amount",
     value: item ? editable(item.kind === "adjust" || item.kind === "opening" ? item.amount : Math.abs(item.amount)) : "",
   });
-  const preview = h("p", { class: "hint", "aria-live": "polite" });
+  const preview = h("output", { class: "preview" });
   const kinds = h("div", {});
+  const rareKinds = h("div", {});
   const kindHint = h("p", { class: "hint" });
   const accountSelect = h("select", { name: "account" },
     accounts.map((a) => h("option", { value: a.id, selected: a.id === account }, a.name)));
 
   const form = h("form", { novalidate: true, class: "form" },
-    kinds, kindHint,
+    kinds,
     h("div", { class: "row" },
-      field("Importe", amount),
+      field(["Importe", preview], amount),
       choice("Moneda", "currency", [["ARS", "Pesos"], ["USD", "Dólares"]], start.currency)),
-    preview,
     field("Detalle", h("input", { name: "note", maxlength: 200, value: start.note ?? "", placeholder: "Para qué fue", autocomplete: "off" })),
     h("div", { class: "row" },
       field("Fecha", h("input", { name: "date", type: "date", max: today(), required: true, value: start.date })),
-      field("Cuenta", accountSelect)),
+      choice("Medio (opcional)", "method", Object.entries(METHODS), start.method, { optional: true })),
     start.approx && h("label", { class: "check" }, h("input", { type: "checkbox", name: "approx", checked: true }), "La fecha es estimada"),
-    choice("Medio (opcional)", "method", [["", "Sin indicar"], ...Object.entries(METHODS)], start.method ?? ""),
-    field("Categoría (opcional)", h("input", { name: "category", list: "categories", maxlength: 40, value: start.category ?? "", autocomplete: "off" })),
+    more("Más opciones", Boolean(start.category) || start.kind in KIND_HINTS,
+      field("Categoría", h("input", { name: "category", list: "categories", maxlength: 40, value: start.category ?? "", autocomplete: "off" })),
+      // Al cargar, la cuenta es la que está abierta.
+      h("div", { hidden: !item || accounts.length < 2 }, field("Cuenta", accountSelect)),
+      rareKinds, kindHint),
     h("datalist", { id: "categories" }, categoryNames().map((name) => h("option", { value: name }))),
     h("div", { class: "actions" },
       item && h("button", { type: "button", class: "danger", onclick: remove }, "Borrar"),
       h("span", { class: "grow" }),
-      // No es `submit`: Enter usa el primero que encuentra, y tiene que ser «Guardar».
-      !item && h("button", { type: "button", onclick: () => { again = true; form.requestSubmit(); } }, "Guardar y cargar otro"),
       h("button", { type: "submit", class: "primary" }, "Guardar")));
 
   function paintKinds() {
     const type = kindOf(accountSelect.value);
     const current = form.elements.kind?.value || start.kind;
-    kinds.replaceChildren(choice("Qué pasó", "kind",
-      Object.entries(KINDS[type]).map(([value, label]) => [value, label, KIND_ICONS[value]]), current, { hideLegend: true }));
+    // Los dos grupos comparten el nombre: elegir en uno desmarca el otro.
+    const group = (legend, values, options) => choice(legend, "kind", values.map((value) => [value, KINDS[type][value], KIND_ICONS[value]]), current, options);
+    kinds.replaceChildren(group("Qué pasó", ["loan", "repayment"], { hideLegend: true }));
+    rareKinds.replaceChildren(group("Otro tipo", ["adjust", "opening"]));
     paintHints();
   }
   function paintHints() {
     const data = formData(form);
-    kindHint.textContent = (kindOf(data.account) === "own" ? OWN_HINTS : KIND_HINTS)[data.kind];
+    kindHint.textContent = KIND_HINTS[data.kind] ?? "";
     try {
       preview.textContent = data.amount.trim() ? money(core.ask("parse_amount", { text: data.amount }).amount, data.currency) : "";
     } catch {
@@ -994,8 +1025,6 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
   accountSelect.addEventListener("change", paintKinds);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const stay = again;
-    again = false;
     const data = formData(form);
     const input = {
       date: data.date, currency: data.currency, kind: data.kind, amount: data.amount, approx: data.approx === "on",
@@ -1008,18 +1037,11 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
       return showProblem(form, error);
     }
     show(+data.account, data.currency);
-    if (stay) {
-      form.elements.amount.value = form.elements.note.value = "";
-      paintHints();
-      preview.textContent = "Guardado. Podés cargar el siguiente.";
-      form.elements.amount.focus();
-    } else {
-      dialog.close();
-      if (!item) toast("Movimiento guardado.", { label: "Deshacer", run: undo });
-    }
+    dialog.close();
+    if (!item) toast("Movimiento guardado.", { label: "Deshacer", run: undo });
   });
 
-  const { dialog } = openDialog(item ? "Editar movimiento" : "Nuevo movimiento", form);
+  const { dialog } = openDialog(item ? "Editar movimiento" : `Nuevo movimiento · ${state.view.accounts.find((a) => a.id === account).name}`, form);
   paintKinds();
   amount.focus();
 }
@@ -1029,10 +1051,11 @@ function accountDialog(account) {
   const indexed = h("input", { type: "checkbox", name: "indexed", checked: account?.indexed ?? true });
   const form = h("form", { novalidate: true, class: "form" },
     field("Nombre", h("input", { name: "name", maxlength: 60, required: true, value: account?.name ?? "", autocomplete: "off", placeholder: "Una persona o un proyecto" })),
-    choice("Qué es", "kind", [["loan", "Préstamos"], ["own", "Fondo propio"]], kind),
-    h("p", { class: "hint" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben."),
-    h("label", { class: "check" }, indexed, "Actualizar los pesos por inflación"),
-    field("Nota (opcional)", h("input", { name: "note", maxlength: 200, value: account?.note ?? "", autocomplete: "off" })),
+    more("Más opciones", Boolean(account),
+      choice("Qué es", "kind", [["loan", "Préstamos"], ["own", "Fondo propio"]], kind),
+      h("p", { class: "hint" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben."),
+      h("label", { class: "check" }, indexed, "Actualizar los pesos por inflación"),
+      field("Nota", h("input", { name: "note", maxlength: 200, value: account?.note ?? "", autocomplete: "off" }))),
     h("div", { class: "actions" },
       account && h("button", { type: "button", class: "danger", onclick: remove }, "Borrar"),
       account && h("button", { type: "button", onclick: archive }, account.archived ? "Desarchivar" : "Archivar"),
@@ -1095,12 +1118,13 @@ function ratesDialog() {
   } }, "Actualizar ahora");
 
   const form = h("form", { novalidate: true, class: "form" },
-    h("p", {}, "El día 1 de cada mes se suma al saldo en pesos la inflación del mes anterior. Los índices se descargan solos: primero de INDEC y, si falta el último, de ArgentinaDatos."),
+    h("p", {}, "El día 1 se suma a los pesos la inflación del mes anterior. Los índices se descargan solos."),
     list,
-    h("h3", {}, "Corregir un mes"),
-    h("div", { class: "row three" }, field("Mes", month), field("Año", year), field("Índice (%)", value)),
-    h("p", { class: "hint" }, "Lo que cargues a mano no se reemplaza. Dejalo vacío para volver al publicado."),
-    h("div", { class: "actions" }, refresh, h("span", { class: "grow" }), h("button", { type: "submit", class: "primary" }, "Guardar índice")));
+    more("Corregir un mes", false,
+      h("div", { class: "row three" }, field("Mes", month), field("Año", year), field("Índice (%)", value)),
+      h("p", { class: "hint" }, "Lo que cargues a mano no se reemplaza. Dejalo vacío para volver al publicado."),
+      h("div", { class: "actions" }, h("span", { class: "grow" }), h("button", { type: "submit", class: "primary" }, "Guardar índice"))),
+    h("div", {}, refresh));
 
   function paint() {
     const rows = Object.entries(state.view.rates).reverse();
@@ -1135,12 +1159,14 @@ function categoriesDialog() {
     const { categories } = state.view;
     list.replaceChildren(...(categories.length
       ? categories.map(([name, uses]) => {
-        const input = h("input", { name: "name", value: name, maxlength: 40, "aria-label": `Nombre de ${name}` });
+        const input = h("input", { name: "name", value: name, maxlength: 40, "aria-label": `Nombre de ${name}`,
+          oninput: () => { rename.hidden = input.value === name; } });
+        const rename = h("button", { hidden: true }, "Renombrar");
         return h("form", { class: "category", onsubmit: (event) => {
           event.preventDefault();
           run({ do: "rename_category", from: name, to: input.value });
           paint();
-        } }, input, h("span", { class: "hint" }, plural(uses, "uso", "usos")), h("button", {}, "Renombrar"));
+        } }, input, h("span", { class: "hint" }, plural(uses, "uso", "usos")), rename);
       })
       : [h("p", { class: "empty" }, "Las categorías aparecen acá cuando las usás en un movimiento.")]),
     h("p", { class: "hint" }, "Si le ponés el nombre de otra, se unen. Si la dejás vacía, se quita."));
@@ -1177,12 +1203,12 @@ async function importDialog(file) {
     .then(() => toast("Informe copiado."), () => toast("No pude copiar el informe."));
 
   const form = h("form", { novalidate: true, class: "form" },
-    h("p", {}, "La planilla no se modifica. Las hojas con el mismo nombre de cuenta se unen, así que cada persona puede tener pesos y dólares. Si la cuenta ya existe, se reemplazan sus movimientos en esa moneda."),
+    h("p", {}, "La planilla no se modifica. Las hojas que van a la misma cuenta se unen. Si la cuenta ya existe, se reemplazan sus movimientos en esa moneda."),
     h("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": "Hojas encontradas" }, h("table", { class: "import" },
       h("thead", {}, h("tr", {}, h("th", {}, h("span", { class: "sr" }, "Importar")), ["Hoja", "Cuenta"].map((t) => h("th", { scope: "col" }, t)),
         ["Saldo en la planilla", "Saldo en la app"].map((t) => h("th", { scope: "col", class: "num" }, t)))),
       h("tbody", {}, rows.map(({ row }) => row)))),
-    issues.length > 0 && h("details", { open: true },
+    issues.length > 0 && h("details", { class: "more" },
       h("summary", {}, plural(issues.length, "observación sobre la planilla", "observaciones sobre la planilla")),
       h("ul", { class: "issues" }, issues.map(issueText).map(([where, what]) => h("li", {}, h("strong", {}, where), " ", what))),
       h("button", { type: "button", onclick: report }, "Copiar informe")),
@@ -1231,8 +1257,6 @@ const state = {
   account: null, // id de la cuenta abierta
   currency: "ARS",
   query: "",
-  kind: "",
-  category: "",
 };
 
 const BASE_CATEGORIES = ["Alimentos", "Insumos", "Materiales", "Ropa", "Salud", "Servicios", "Transporte"];
@@ -1294,7 +1318,7 @@ function updateRates({ quiet = true } = {}) {
 /** Abre una cuenta. En pantallas angostas la lista y la cuenta son dos pasos: el historial del navegador los recorre. */
 function show(id, currency, { replace = false } = {}) {
   const other = id !== state.account;
-  if (other) Object.assign(state, { query: "", kind: "", category: "" });
+  if (other) state.query = "";
   state.account = id;
   const account = state.view.accounts.find((a) => a.id === id);
   if (currency) state.currency = currency;
@@ -1324,9 +1348,15 @@ function render() {
       return show(first.id, undefined, { replace: true }); // Si agregara una entrada, «Atrás» volvería siempre acá.
     }
   }
+  // Una moneda sin movimientos no se muestra si la otra tiene.
+  const open = currentAccount();
+  if (open && open.has_ars !== open.has_usd) state.currency = open.has_ars ? "ARS" : "USD";
   $("#tools").hidden = false;
+  const focused = document.activeElement;
   $("#undo").disabled = !state.view.canUndo;
   $("#redo").disabled = !state.view.canRedo;
+  // Se ocultan cuando no sirven: el foco no puede quedar en un botón que ya no está.
+  if (focused?.disabled) $("#menu-open").focus();
   document.body.dataset.screen = state.account == null ? "list" : "account";
   document.title = state.account == null ? "ContablePon" : `${currentAccount().name} · ContablePon`;
   $("#side").hidden = false;
@@ -1355,40 +1385,37 @@ function balanceWord(cents, kind) {
 function sidebar() {
   const { accounts, totals } = state.view;
   const active = accounts.filter((a) => !a.archived);
-  const groups = [
-    ["Préstamos", active.filter((a) => a.kind === "loan")],
-    ["Fondos propios", active.filter((a) => a.kind === "own")],
-  ];
+  const loans = active.filter((a) => a.kind === "loan");
+  const own = active.filter((a) => a.kind === "own");
   const archived = accounts.filter((a) => a.archived);
   const total = (label, ars, usd) => (ars || usd) !== 0 && h("div", { class: "total" },
-    h("span", {}, label), ars !== 0 && h("strong", {}, money(ars, "ARS")), usd !== 0 && h("strong", {}, money(usd, "USD")));
+    h("span", {}, label), ars !== 0 && h("strong", {}, brief(ars, "ARS")), usd !== 0 && h("strong", {}, brief(usd, "USD")));
 
   return [
     state.account == null && !wide.matches ? h("h1", { class: "sr" }, "Cuentas") : "",
     h("section", { class: "totals", "aria-label": "Totales" },
-      total("Te deben", totals.owed_ars, totals.owed_usd) || h("div", { class: "total" }, h("span", {}, "Te deben"), h("strong", {}, money(0, "ARS"))),
-      total("Debés", totals.owe_ars, totals.owe_usd),
-      total("Fondos propios", totals.own_ars, totals.own_usd)),
-    ...groups.map(([title, list]) => list.length > 0 && accountGroup(title, list)).filter(Boolean),
+      total("Te deben", totals.owed_ars, totals.owed_usd) || h("div", { class: "total" }, h("span", {}, "Te deben"), h("strong", {}, brief(0, "ARS"))),
+      total("Debés", totals.owe_ars, totals.owe_usd)),
+    loans.length > 0 ? accountGroup("", loans) : "",
+    own.length > 0 ? accountGroup("Fondos propios", own, own.length > 1 && [totals.own_ars, totals.own_usd]) : "",
     h("button", { class: "add-account", "data-key": "add-account", onclick: () => accountDialog() }, icon("plus"), "Nueva cuenta"),
     archived.length > 0 ? h("details", { open: archived.some((a) => a.id === state.account) },
       h("summary", {}, `Archivadas (${archived.length})`), accountGroup("", archived)) : "",
   ];
 }
 
-function accountGroup(title, list) {
-  return h("section", {}, title && h("h2", {}, title), h("ul", { class: "accounts" }, list.map((account) => {
-    const both = account.has_ars && account.has_usd;
+function accountGroup(title, list, sums) {
+  const total = sums && [[sums[0], "ARS"], [sums[1], "USD"]].filter(([cents]) => cents).map(([cents, currency]) => brief(cents, currency)).join(" · ");
+  return h("section", {}, title && h("h2", {}, title, total && h("span", {}, total)), h("ul", { class: "accounts" }, list.map((account) => {
     return h("li", {}, h("a", {
       href: `#cuenta-${account.id}`, "data-key": `account-${account.id}`,
       "aria-current": account.id === state.account && "page",
       onclick: (event) => { event.preventDefault(); show(account.id); $("#main").focus({ preventScroll: true }); $("#main").scrollTop = 0; },
     },
-    h("span", { class: "name" }, account.name,
-      h("small", {}, account.last ? `Último: ${dateLocal(account.last)}` : "Sin movimientos")),
+    h("span", { class: "name" }, account.name),
     h("span", { class: "sums" },
-      (account.has_ars || !account.has_usd) && h("span", {}, money(account.ars, "ARS")),
-      (both || account.has_usd) && h("span", {}, money(account.usd, "USD")))));
+      (account.has_ars || !account.has_usd) && h("span", {}, brief(account.ars, "ARS")),
+      account.has_usd && h("span", {}, brief(account.usd, "USD")))));
   })));
 }
 
@@ -1397,7 +1424,7 @@ const emptyMain = () => [h("div", { class: "welcome" },
   h("p", {}, "Una cuenta es una persona o un proyecto. Después le cargás lo que prestaste y lo que te devolvieron."),
   h("div", { class: "stack" },
     h("button", { class: "primary", onclick: () => accountDialog() }, "Nueva cuenta"),
-    h("button", { onclick: actions.import }, "Importar planilla .xlsx")))];
+    h("button", { class: "link", onclick: actions.import }, "Importar una planilla")))];
 
 function accountScreen() {
   const account = currentAccount();
@@ -1422,8 +1449,21 @@ function accountScreen() {
     $(`[data-key="tile-${other}"]`).focus();
   } }, tile("ARS"), tile("USD"));
 
-  const stat = (label, cents, detail) => h("div", {}, h("dt", {}, label), h("dd", {}, money(cents, state.currency), detail && h("small", {}, detail)));
+  // Con una sola moneda no hay nada que elegir.
+  const single = () => {
+    const { currency } = state;
+    const cents = account[currency.toLowerCase()];
+    return h("p", { class: "single", "data-key": `tile-${currency}` }, h("span", {}, balanceWord(cents, account.kind)), h("strong", {}, money(Math.abs(cents), currency)));
+  };
+
+  const stat = (label, cents) => h("div", {}, h("dt", {}, label), h("dd", {}, brief(cents, state.currency)));
   const { pending } = ledger;
+  const stats = [
+    ledger.added !== 0 && stat(account.kind === "own" ? "Ingresos" : "Prestado", ledger.added),
+    ledger.returned !== 0 && stat(account.kind === "own" ? "Retiros" : "Devuelto", ledger.returned),
+    ledger.inflation !== 0 && stat("Inflación", ledger.inflation),
+  ].filter(Boolean);
+  const charted = ledger.history.length > 2;
 
   return [
     h("div", { class: "head" },
@@ -1437,7 +1477,7 @@ function accountScreen() {
           account.note)),
       h("button", { class: "icon", title: "Editar cuenta", "aria-label": "Editar cuenta", "data-key": "edit-account", onclick: () => accountDialog(account) }, icon("edit")),
       h("button", { class: "icon", title: "Compartir", "aria-label": "Compartir", "data-key": "share", onclick: shareDialog }, icon("share"))),
-    tiles,
+    account.has_ars && account.has_usd ? tiles : single(),
     h("div", { class: "adders" },
       h("button", { class: "primary", "data-key": "add-loan", onclick: () => add("loan") }, icon("out"), names.loan),
       h("button", { class: "secondary", "data-key": "add-repayment", onclick: () => add("repayment") }, icon("in"), names.repayment)),
@@ -1445,12 +1485,10 @@ function accountScreen() {
       h("button", { class: "link", onclick: ratesDialog }, "Ver índices")),
     ledger.lines.length > 0
       ? [
-        h("dl", { class: "stats" },
-          stat(account.kind === "own" ? "Ingresos" : "Prestado", ledger.added),
-          stat(account.kind === "own" ? "Retiros" : "Devuelto", ledger.returned),
-          ledger.inflation !== 0 && stat("Inflación", ledger.inflation)),
-        ledger.history.length > 2 && h("section", { class: "panel" }, h("h2", {}, "Evolución del saldo"),
-          balanceChart(ledger.history, state.currency, `Evolución del saldo de ${account.name}`)),
+        // Con un solo dato, repetiría el saldo.
+        (stats.length > 1 || charted) && h("section", { class: "panel" }, h("h2", { class: "sr" }, "Resumen"),
+          stats.length > 1 && h("dl", { class: "stats" }, stats),
+          charted && balanceChart(ledger.history, state.currency, `Evolución del saldo de ${account.name}`)),
         movesPanel(account, ledger),
       ]
       : h("p", { class: "empty" }, `Todavía no hay movimientos en ${state.currency === "ARS" ? "pesos" : "dólares"}.`),
@@ -1459,7 +1497,7 @@ function accountScreen() {
 
 function pendingText(pending) {
   const list = pending.length > 3 ? plural(pending.length, "mes", "meses") : pending.map(monthName).join(", ");
-  return `Falta el índice de inflación de ${list}. El saldo se completa solo cuando se publique y haya internet.`;
+  return `Falta la inflación de ${list}. Se suma sola cuando se publique.`;
 }
 
 // ---- Movimientos ----
@@ -1468,68 +1506,77 @@ function movesPanel(account, ledger) {
   const names = { ...KINDS[account.kind], inflation: "Inflación" };
   const body = h("div", { class: "moves" });
   const count = h("p", { class: "sr", role: "status" });
-  const used = [...new Set(ledger.lines.map((line) => line.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
 
+  // Un solo buscador alcanza: encuentra también por tipo, medio, categoría y mes.
   const matches = (line) => {
-    const kind = line.type === "inflation" ? "inflation" : line.kind;
-    if (state.kind && kind !== state.kind) return false;
-    if (state.category && line.category !== state.category) return false;
-    if (!state.query) return true;
-    const text = [line.note, line.category, names[kind], METHODS[line.method], dateLocal(line.date), money(Math.abs(line.amount), ledger.currency)];
+    const text = [line.note, line.category, names[line.type === "inflation" ? "inflation" : line.kind], METHODS[line.method],
+      dateLocal(line.date), monthName(line.date), money(Math.abs(line.amount), ledger.currency)];
     return fold(text.filter(Boolean).join(" ")).includes(fold(state.query.trim()));
   };
   function paint() {
-    const lines = ledger.lines.filter(matches);
-    const filtered = Boolean(state.query || state.kind || state.category);
-    count.textContent = filtered ? plural(lines.length, "resultado", "resultados") : "";
+    const filtered = Boolean(state.query.trim());
+    const lines = filtered ? ledger.lines.filter(matches) : ledger.lines;
+    const results = plural(lines.length, "resultado", "resultados");
+    count.textContent = filtered ? results : "";
     const sum = lines.reduce((total, line) => total + line.amount, 0);
     body.replaceChildren(
-      filtered && lines.length ? h("p", { class: "found" }, `${plural(lines.length, "resultado", "resultados")}, suman ${signed(sum, ledger.currency)}`) : "",
+      filtered && lines.length ? h("p", { class: "found" }, `${results}, suman ${signed(sum, ledger.currency)}`) : "",
       lines.length ? movesTable(lines, names, ledger.currency) : h("p", { class: "empty" }, "Nada coincide con la búsqueda."));
   }
-  const select = (label, key, options) => h("select", {
-    "aria-label": label, "data-key": key, onchange: (event) => { state[key] = event.target.value; paint(); },
-  }, h("option", { value: "" }, label), options.map(([value, text]) => h("option", { value, selected: state[key] === value }, text)));
 
-  if (!used.includes(state.category)) state.category = "";
+  const searchable = ledger.lines.filter((line) => line.type === "move").length > 5;
+  if (!searchable) state.query = "";
   paint();
-  return h("section", { class: "panel" }, h("h2", {}, "Movimientos"),
-    h("div", { class: "filters", role: "search" },
-      h("input", { type: "search", id: "search", "data-key": "search", placeholder: "Buscar", "aria-label": "Buscar movimientos", value: state.query,
-        oninput: (event) => { state.query = event.target.value; paint(); } }),
-      select("Todos los tipos", "kind", Object.entries(names)),
-      used.length > 0 && select("Todas las categorías", "category", used.map((name) => [name, name]))),
+  return h("section", { class: "panel" },
+    h("div", { class: "panel-head" }, h("h2", {}, "Movimientos"),
+      searchable && h("input", { type: "search", id: "search", "data-key": "search", placeholder: "Buscar", "aria-label": "Buscar por detalle, tipo, medio, categoría, mes o importe", value: state.query,
+        oninput: (event) => { state.query = event.target.value; paint(); } })),
     count, body);
 }
 
 function movesTable(lines, names, currency) {
   const groups = Map.groupBy([...lines].reverse(), (line) => line.date.slice(0, 7));
   return h("table", {},
-    h("thead", {}, h("tr", {}, ["Fecha", "Detalle"].map((text) => h("th", { scope: "col" }, text)),
+    h("thead", {}, h("tr", {}, ["Día", "Detalle"].map((text) => h("th", { scope: "col" }, text)),
       ["Importe", "Saldo"].map((text) => h("th", { scope: "col", class: "num" }, text)))),
-    [...groups].map(([month, list]) => h("tbody", {},
-      h("tr", { class: "month" }, h("th", { colspan: 4, scope: "rowgroup" }, capital(monthName(month)))),
-      list.map((line) => moveRow(line, names, currency)))));
+    [...groups].map(([month, list]) => {
+      const title = capital(monthName(month));
+      // Un mes en el que solo hubo inflación ocupa un renglón.
+      if (list.length === 1 && list[0].type === "inflation") {
+        return h("tbody", {}, h("tr", { class: "month quiet" },
+          h("th", { colspan: 2, scope: "row" }, title, h("small", {}, inflationText(list[0]))), amounts(list[0], currency)));
+      }
+      return h("tbody", {},
+        h("tr", { class: "month" }, h("th", { colspan: 4, scope: "rowgroup" }, title)),
+        list.map((line) => (line.type === "inflation" ? inflationRow(line, currency) : moveRow(line, names, currency))));
+    }));
 }
 
+const amounts = (line, currency) => [
+  h("td", { class: "num amount" }, signed(line.amount, currency)),
+  h("td", { class: "num balance" }, money(line.balance, currency)),
+];
+const dayCell = (line) => h("td", { class: "date" }, h("time", { datetime: line.date }, String(+line.date.slice(8))),
+  line.approx && h("abbr", { title: "Fecha estimada" }, "≈"));
+const inflationText = (line) =>
+  `Inflación de ${MONTHS[+line.month.slice(5) - 1]}, ${percent(line.rate)}${line.source === "manual" ? ", cargada a mano" : ""}`;
+
+const inflationRow = (line, currency) =>
+  h("tr", { class: "line inflation" }, dayCell(line), h("td", {}, inflationText(line)), amounts(line, currency));
+
 function moveRow(line, names, currency) {
-  const isMove = line.type === "move";
-  const kind = isMove ? line.kind : "inflation";
-  const title = isMove ? line.note || line.category || names[kind] : `Inflación de ${MONTHS[+line.month.slice(5) - 1]}`;
-  const extra = isMove
-    ? [title !== names[kind] && names[kind], METHODS[line.method], title !== line.category && line.category]
-    : [percent(line.rate), line.source === "manual" && "cargada a mano"];
-  return h("tr", { class: `line ${kind}` },
-    h("td", { class: "date" }, h("time", { datetime: line.date }, dateLocal(line.date).slice(0, 5)),
-      line.approx && h("abbr", { title: "Fecha estimada" }, "≈")),
-    h("td", {}, h("div", {}, h("span", { class: "glyph" }, icon(isMove ? KIND_ICONS[kind] : "inflation")),
+  const kind = names[line.kind];
+  const title = line.note || line.category || kind;
+  // El tipo ya lo dicen la flecha y el signo.
+  const extra = [METHODS[line.method], title !== line.category && line.category].filter(Boolean).join(" · ");
+  return h("tr", { class: `line ${line.kind}` },
+    dayCell(line),
+    h("td", {}, h("div", {}, h("span", { class: "glyph", title: kind }, icon(KIND_ICONS[line.kind])),
       h("span", { class: "what" },
-        isMove
-          ? h("button", { class: "open", "data-key": `move-${line.id}`, onclick: () => moveDialog({ account: state.account, item: line }) }, title, h("span", { class: "sr" }, ", editar"))
-          : h("span", {}, title),
-        h("small", {}, extra.filter(Boolean).join(" · "))))),
-    h("td", { class: "num amount" }, signed(line.amount, currency)),
-    h("td", { class: "num balance" }, money(line.balance, currency)));
+        h("button", { class: "open", "data-key": `move-${line.id}`, onclick: () => moveDialog({ account: state.account, item: line }) },
+          title, h("span", { class: "sr" }, title === kind ? ", editar" : `, ${kind}, editar`)),
+        extra && h("small", {}, extra)))),
+    amounts(line, currency));
 }
 
 function shareDialog() {
@@ -1583,7 +1630,11 @@ const actions = {
     if (await canDiscard()) await storage.open();
     if (state.view) updateRates();
   }),
-  new: () => attempt(async () => { if (await canDiscard()) await begin(); }),
+  new: () => attempt(async () => {
+    if (!await canDiscard()) return;
+    await begin();
+    accountDialog();
+  }),
   import: () => attempt(async () => {
     const file = await pickFile(".xlsx");
     if (!file) return;
@@ -1629,15 +1680,16 @@ function welcome(found) {
   const first = !stack.length;
   stack.push(
     h("button", { class: first && "primary", onclick: actions.new }, "Empezar de cero"),
-    h("button", { onclick: actions.open }, "Abrir mi archivo"),
-    h("button", { onclick: actions.import }, "Importar planilla .xlsx"),
-    h("button", { class: "link", onclick: () => attempt(async () => { if (await canDiscard()) await begin(sampleBook()); }) }, "Probar con datos de ejemplo"));
+    h("button", { onclick: actions.open }, "Abrir mi archivo"));
+  const others = first && h("p", { class: "others" },
+    h("button", { class: "link", onclick: actions.import }, "Importar una planilla"),
+    h("button", { class: "link", onclick: () => attempt(async () => { if (await canDiscard()) await begin(sampleBook()); }) }, "Ver un ejemplo"));
   $("#main").replaceChildren(h("div", { class: "welcome" },
     h("h1", {}, first ? "Llevá la cuenta de lo que prestás" : "Hola de nuevo"),
     found.kind === "failed"
       ? h("p", { class: "notice" }, icon("alert"), `No pude abrir ${found.name}. ${found.message}`)
       : h("p", {}, "Pesos y dólares por persona, con la inflación al día. Tus datos quedan en un archivo de tu computadora."),
-    h("div", { class: "stack" }, stack)));
+    h("div", { class: "stack" }, stack), others));
 }
 
 /** Datos inventados, relativos a la fecha de hoy. */

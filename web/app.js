@@ -5,8 +5,6 @@ const state = {
   account: null, // id de la cuenta abierta
   currency: "ARS",
   query: "",
-  kind: "",
-  category: "",
 };
 
 const BASE_CATEGORIES = ["Alimentos", "Insumos", "Materiales", "Ropa", "Salud", "Servicios", "Transporte"];
@@ -68,7 +66,7 @@ function updateRates({ quiet = true } = {}) {
 /** Abre una cuenta. En pantallas angostas la lista y la cuenta son dos pasos: el historial del navegador los recorre. */
 function show(id, currency, { replace = false } = {}) {
   const other = id !== state.account;
-  if (other) Object.assign(state, { query: "", kind: "", category: "" });
+  if (other) state.query = "";
   state.account = id;
   const account = state.view.accounts.find((a) => a.id === id);
   if (currency) state.currency = currency;
@@ -98,9 +96,15 @@ function render() {
       return show(first.id, undefined, { replace: true }); // Si agregara una entrada, «Atrás» volvería siempre acá.
     }
   }
+  // Una moneda sin movimientos no se muestra si la otra tiene.
+  const open = currentAccount();
+  if (open && open.has_ars !== open.has_usd) state.currency = open.has_ars ? "ARS" : "USD";
   $("#tools").hidden = false;
+  const focused = document.activeElement;
   $("#undo").disabled = !state.view.canUndo;
   $("#redo").disabled = !state.view.canRedo;
+  // Se ocultan cuando no sirven: el foco no puede quedar en un botón que ya no está.
+  if (focused?.disabled) $("#menu-open").focus();
   document.body.dataset.screen = state.account == null ? "list" : "account";
   document.title = state.account == null ? "ContablePon" : `${currentAccount().name} · ContablePon`;
   $("#side").hidden = false;
@@ -129,40 +133,37 @@ function balanceWord(cents, kind) {
 function sidebar() {
   const { accounts, totals } = state.view;
   const active = accounts.filter((a) => !a.archived);
-  const groups = [
-    ["Préstamos", active.filter((a) => a.kind === "loan")],
-    ["Fondos propios", active.filter((a) => a.kind === "own")],
-  ];
+  const loans = active.filter((a) => a.kind === "loan");
+  const own = active.filter((a) => a.kind === "own");
   const archived = accounts.filter((a) => a.archived);
   const total = (label, ars, usd) => (ars || usd) !== 0 && h("div", { class: "total" },
-    h("span", {}, label), ars !== 0 && h("strong", {}, money(ars, "ARS")), usd !== 0 && h("strong", {}, money(usd, "USD")));
+    h("span", {}, label), ars !== 0 && h("strong", {}, brief(ars, "ARS")), usd !== 0 && h("strong", {}, brief(usd, "USD")));
 
   return [
     state.account == null && !wide.matches ? h("h1", { class: "sr" }, "Cuentas") : "",
     h("section", { class: "totals", "aria-label": "Totales" },
-      total("Te deben", totals.owed_ars, totals.owed_usd) || h("div", { class: "total" }, h("span", {}, "Te deben"), h("strong", {}, money(0, "ARS"))),
-      total("Debés", totals.owe_ars, totals.owe_usd),
-      total("Fondos propios", totals.own_ars, totals.own_usd)),
-    ...groups.map(([title, list]) => list.length > 0 && accountGroup(title, list)).filter(Boolean),
+      total("Te deben", totals.owed_ars, totals.owed_usd) || h("div", { class: "total" }, h("span", {}, "Te deben"), h("strong", {}, brief(0, "ARS"))),
+      total("Debés", totals.owe_ars, totals.owe_usd)),
+    loans.length > 0 ? accountGroup("", loans) : "",
+    own.length > 0 ? accountGroup("Fondos propios", own, own.length > 1 && [totals.own_ars, totals.own_usd]) : "",
     h("button", { class: "add-account", "data-key": "add-account", onclick: () => accountDialog() }, icon("plus"), "Nueva cuenta"),
     archived.length > 0 ? h("details", { open: archived.some((a) => a.id === state.account) },
       h("summary", {}, `Archivadas (${archived.length})`), accountGroup("", archived)) : "",
   ];
 }
 
-function accountGroup(title, list) {
-  return h("section", {}, title && h("h2", {}, title), h("ul", { class: "accounts" }, list.map((account) => {
-    const both = account.has_ars && account.has_usd;
+function accountGroup(title, list, sums) {
+  const total = sums && [[sums[0], "ARS"], [sums[1], "USD"]].filter(([cents]) => cents).map(([cents, currency]) => brief(cents, currency)).join(" · ");
+  return h("section", {}, title && h("h2", {}, title, total && h("span", {}, total)), h("ul", { class: "accounts" }, list.map((account) => {
     return h("li", {}, h("a", {
       href: `#cuenta-${account.id}`, "data-key": `account-${account.id}`,
       "aria-current": account.id === state.account && "page",
       onclick: (event) => { event.preventDefault(); show(account.id); $("#main").focus({ preventScroll: true }); $("#main").scrollTop = 0; },
     },
-    h("span", { class: "name" }, account.name,
-      h("small", {}, account.last ? `Último: ${dateLocal(account.last)}` : "Sin movimientos")),
+    h("span", { class: "name" }, account.name),
     h("span", { class: "sums" },
-      (account.has_ars || !account.has_usd) && h("span", {}, money(account.ars, "ARS")),
-      (both || account.has_usd) && h("span", {}, money(account.usd, "USD")))));
+      (account.has_ars || !account.has_usd) && h("span", {}, brief(account.ars, "ARS")),
+      account.has_usd && h("span", {}, brief(account.usd, "USD")))));
   })));
 }
 
@@ -171,7 +172,7 @@ const emptyMain = () => [h("div", { class: "welcome" },
   h("p", {}, "Una cuenta es una persona o un proyecto. Después le cargás lo que prestaste y lo que te devolvieron."),
   h("div", { class: "stack" },
     h("button", { class: "primary", onclick: () => accountDialog() }, "Nueva cuenta"),
-    h("button", { onclick: actions.import }, "Importar planilla .xlsx")))];
+    h("button", { class: "link", onclick: actions.import }, "Importar una planilla")))];
 
 function accountScreen() {
   const account = currentAccount();
@@ -196,8 +197,21 @@ function accountScreen() {
     $(`[data-key="tile-${other}"]`).focus();
   } }, tile("ARS"), tile("USD"));
 
-  const stat = (label, cents, detail) => h("div", {}, h("dt", {}, label), h("dd", {}, money(cents, state.currency), detail && h("small", {}, detail)));
+  // Con una sola moneda no hay nada que elegir.
+  const single = () => {
+    const { currency } = state;
+    const cents = account[currency.toLowerCase()];
+    return h("p", { class: "single", "data-key": `tile-${currency}` }, h("span", {}, balanceWord(cents, account.kind)), h("strong", {}, money(Math.abs(cents), currency)));
+  };
+
+  const stat = (label, cents) => h("div", {}, h("dt", {}, label), h("dd", {}, brief(cents, state.currency)));
   const { pending } = ledger;
+  const stats = [
+    ledger.added !== 0 && stat(account.kind === "own" ? "Ingresos" : "Prestado", ledger.added),
+    ledger.returned !== 0 && stat(account.kind === "own" ? "Retiros" : "Devuelto", ledger.returned),
+    ledger.inflation !== 0 && stat("Inflación", ledger.inflation),
+  ].filter(Boolean);
+  const charted = ledger.history.length > 2;
 
   return [
     h("div", { class: "head" },
@@ -211,7 +225,7 @@ function accountScreen() {
           account.note)),
       h("button", { class: "icon", title: "Editar cuenta", "aria-label": "Editar cuenta", "data-key": "edit-account", onclick: () => accountDialog(account) }, icon("edit")),
       h("button", { class: "icon", title: "Compartir", "aria-label": "Compartir", "data-key": "share", onclick: shareDialog }, icon("share"))),
-    tiles,
+    account.has_ars && account.has_usd ? tiles : single(),
     h("div", { class: "adders" },
       h("button", { class: "primary", "data-key": "add-loan", onclick: () => add("loan") }, icon("out"), names.loan),
       h("button", { class: "secondary", "data-key": "add-repayment", onclick: () => add("repayment") }, icon("in"), names.repayment)),
@@ -219,12 +233,10 @@ function accountScreen() {
       h("button", { class: "link", onclick: ratesDialog }, "Ver índices")),
     ledger.lines.length > 0
       ? [
-        h("dl", { class: "stats" },
-          stat(account.kind === "own" ? "Ingresos" : "Prestado", ledger.added),
-          stat(account.kind === "own" ? "Retiros" : "Devuelto", ledger.returned),
-          ledger.inflation !== 0 && stat("Inflación", ledger.inflation)),
-        ledger.history.length > 2 && h("section", { class: "panel" }, h("h2", {}, "Evolución del saldo"),
-          balanceChart(ledger.history, state.currency, `Evolución del saldo de ${account.name}`)),
+        // Con un solo dato, repetiría el saldo.
+        (stats.length > 1 || charted) && h("section", { class: "panel" }, h("h2", { class: "sr" }, "Resumen"),
+          stats.length > 1 && h("dl", { class: "stats" }, stats),
+          charted && balanceChart(ledger.history, state.currency, `Evolución del saldo de ${account.name}`)),
         movesPanel(account, ledger),
       ]
       : h("p", { class: "empty" }, `Todavía no hay movimientos en ${state.currency === "ARS" ? "pesos" : "dólares"}.`),
@@ -233,7 +245,7 @@ function accountScreen() {
 
 function pendingText(pending) {
   const list = pending.length > 3 ? plural(pending.length, "mes", "meses") : pending.map(monthName).join(", ");
-  return `Falta el índice de inflación de ${list}. El saldo se completa solo cuando se publique y haya internet.`;
+  return `Falta la inflación de ${list}. Se suma sola cuando se publique.`;
 }
 
 // ---- Movimientos ----
@@ -242,68 +254,77 @@ function movesPanel(account, ledger) {
   const names = { ...KINDS[account.kind], inflation: "Inflación" };
   const body = h("div", { class: "moves" });
   const count = h("p", { class: "sr", role: "status" });
-  const used = [...new Set(ledger.lines.map((line) => line.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
 
+  // Un solo buscador alcanza: encuentra también por tipo, medio, categoría y mes.
   const matches = (line) => {
-    const kind = line.type === "inflation" ? "inflation" : line.kind;
-    if (state.kind && kind !== state.kind) return false;
-    if (state.category && line.category !== state.category) return false;
-    if (!state.query) return true;
-    const text = [line.note, line.category, names[kind], METHODS[line.method], dateLocal(line.date), money(Math.abs(line.amount), ledger.currency)];
+    const text = [line.note, line.category, names[line.type === "inflation" ? "inflation" : line.kind], METHODS[line.method],
+      dateLocal(line.date), monthName(line.date), money(Math.abs(line.amount), ledger.currency)];
     return fold(text.filter(Boolean).join(" ")).includes(fold(state.query.trim()));
   };
   function paint() {
-    const lines = ledger.lines.filter(matches);
-    const filtered = Boolean(state.query || state.kind || state.category);
-    count.textContent = filtered ? plural(lines.length, "resultado", "resultados") : "";
+    const filtered = Boolean(state.query.trim());
+    const lines = filtered ? ledger.lines.filter(matches) : ledger.lines;
+    const results = plural(lines.length, "resultado", "resultados");
+    count.textContent = filtered ? results : "";
     const sum = lines.reduce((total, line) => total + line.amount, 0);
     body.replaceChildren(
-      filtered && lines.length ? h("p", { class: "found" }, `${plural(lines.length, "resultado", "resultados")}, suman ${signed(sum, ledger.currency)}`) : "",
+      filtered && lines.length ? h("p", { class: "found" }, `${results}, suman ${signed(sum, ledger.currency)}`) : "",
       lines.length ? movesTable(lines, names, ledger.currency) : h("p", { class: "empty" }, "Nada coincide con la búsqueda."));
   }
-  const select = (label, key, options) => h("select", {
-    "aria-label": label, "data-key": key, onchange: (event) => { state[key] = event.target.value; paint(); },
-  }, h("option", { value: "" }, label), options.map(([value, text]) => h("option", { value, selected: state[key] === value }, text)));
 
-  if (!used.includes(state.category)) state.category = "";
+  const searchable = ledger.lines.filter((line) => line.type === "move").length > 5;
+  if (!searchable) state.query = "";
   paint();
-  return h("section", { class: "panel" }, h("h2", {}, "Movimientos"),
-    h("div", { class: "filters", role: "search" },
-      h("input", { type: "search", id: "search", "data-key": "search", placeholder: "Buscar", "aria-label": "Buscar movimientos", value: state.query,
-        oninput: (event) => { state.query = event.target.value; paint(); } }),
-      select("Todos los tipos", "kind", Object.entries(names)),
-      used.length > 0 && select("Todas las categorías", "category", used.map((name) => [name, name]))),
+  return h("section", { class: "panel" },
+    h("div", { class: "panel-head" }, h("h2", {}, "Movimientos"),
+      searchable && h("input", { type: "search", id: "search", "data-key": "search", placeholder: "Buscar", "aria-label": "Buscar por detalle, tipo, medio, categoría, mes o importe", value: state.query,
+        oninput: (event) => { state.query = event.target.value; paint(); } })),
     count, body);
 }
 
 function movesTable(lines, names, currency) {
   const groups = Map.groupBy([...lines].reverse(), (line) => line.date.slice(0, 7));
   return h("table", {},
-    h("thead", {}, h("tr", {}, ["Fecha", "Detalle"].map((text) => h("th", { scope: "col" }, text)),
+    h("thead", {}, h("tr", {}, ["Día", "Detalle"].map((text) => h("th", { scope: "col" }, text)),
       ["Importe", "Saldo"].map((text) => h("th", { scope: "col", class: "num" }, text)))),
-    [...groups].map(([month, list]) => h("tbody", {},
-      h("tr", { class: "month" }, h("th", { colspan: 4, scope: "rowgroup" }, capital(monthName(month)))),
-      list.map((line) => moveRow(line, names, currency)))));
+    [...groups].map(([month, list]) => {
+      const title = capital(monthName(month));
+      // Un mes en el que solo hubo inflación ocupa un renglón.
+      if (list.length === 1 && list[0].type === "inflation") {
+        return h("tbody", {}, h("tr", { class: "month quiet" },
+          h("th", { colspan: 2, scope: "row" }, title, h("small", {}, inflationText(list[0]))), amounts(list[0], currency)));
+      }
+      return h("tbody", {},
+        h("tr", { class: "month" }, h("th", { colspan: 4, scope: "rowgroup" }, title)),
+        list.map((line) => (line.type === "inflation" ? inflationRow(line, currency) : moveRow(line, names, currency))));
+    }));
 }
 
+const amounts = (line, currency) => [
+  h("td", { class: "num amount" }, signed(line.amount, currency)),
+  h("td", { class: "num balance" }, money(line.balance, currency)),
+];
+const dayCell = (line) => h("td", { class: "date" }, h("time", { datetime: line.date }, String(+line.date.slice(8))),
+  line.approx && h("abbr", { title: "Fecha estimada" }, "≈"));
+const inflationText = (line) =>
+  `Inflación de ${MONTHS[+line.month.slice(5) - 1]}, ${percent(line.rate)}${line.source === "manual" ? ", cargada a mano" : ""}`;
+
+const inflationRow = (line, currency) =>
+  h("tr", { class: "line inflation" }, dayCell(line), h("td", {}, inflationText(line)), amounts(line, currency));
+
 function moveRow(line, names, currency) {
-  const isMove = line.type === "move";
-  const kind = isMove ? line.kind : "inflation";
-  const title = isMove ? line.note || line.category || names[kind] : `Inflación de ${MONTHS[+line.month.slice(5) - 1]}`;
-  const extra = isMove
-    ? [title !== names[kind] && names[kind], METHODS[line.method], title !== line.category && line.category]
-    : [percent(line.rate), line.source === "manual" && "cargada a mano"];
-  return h("tr", { class: `line ${kind}` },
-    h("td", { class: "date" }, h("time", { datetime: line.date }, dateLocal(line.date).slice(0, 5)),
-      line.approx && h("abbr", { title: "Fecha estimada" }, "≈")),
-    h("td", {}, h("div", {}, h("span", { class: "glyph" }, icon(isMove ? KIND_ICONS[kind] : "inflation")),
+  const kind = names[line.kind];
+  const title = line.note || line.category || kind;
+  // El tipo ya lo dicen la flecha y el signo.
+  const extra = [METHODS[line.method], title !== line.category && line.category].filter(Boolean).join(" · ");
+  return h("tr", { class: `line ${line.kind}` },
+    dayCell(line),
+    h("td", {}, h("div", {}, h("span", { class: "glyph", title: kind }, icon(KIND_ICONS[line.kind])),
       h("span", { class: "what" },
-        isMove
-          ? h("button", { class: "open", "data-key": `move-${line.id}`, onclick: () => moveDialog({ account: state.account, item: line }) }, title, h("span", { class: "sr" }, ", editar"))
-          : h("span", {}, title),
-        h("small", {}, extra.filter(Boolean).join(" · "))))),
-    h("td", { class: "num amount" }, signed(line.amount, currency)),
-    h("td", { class: "num balance" }, money(line.balance, currency)));
+        h("button", { class: "open", "data-key": `move-${line.id}`, onclick: () => moveDialog({ account: state.account, item: line }) },
+          title, h("span", { class: "sr" }, title === kind ? ", editar" : `, ${kind}, editar`)),
+        extra && h("small", {}, extra)))),
+    amounts(line, currency));
 }
 
 function shareDialog() {
@@ -357,7 +378,11 @@ const actions = {
     if (await canDiscard()) await storage.open();
     if (state.view) updateRates();
   }),
-  new: () => attempt(async () => { if (await canDiscard()) await begin(); }),
+  new: () => attempt(async () => {
+    if (!await canDiscard()) return;
+    await begin();
+    accountDialog();
+  }),
   import: () => attempt(async () => {
     const file = await pickFile(".xlsx");
     if (!file) return;
@@ -403,15 +428,16 @@ function welcome(found) {
   const first = !stack.length;
   stack.push(
     h("button", { class: first && "primary", onclick: actions.new }, "Empezar de cero"),
-    h("button", { onclick: actions.open }, "Abrir mi archivo"),
-    h("button", { onclick: actions.import }, "Importar planilla .xlsx"),
-    h("button", { class: "link", onclick: () => attempt(async () => { if (await canDiscard()) await begin(sampleBook()); }) }, "Probar con datos de ejemplo"));
+    h("button", { onclick: actions.open }, "Abrir mi archivo"));
+  const others = first && h("p", { class: "others" },
+    h("button", { class: "link", onclick: actions.import }, "Importar una planilla"),
+    h("button", { class: "link", onclick: () => attempt(async () => { if (await canDiscard()) await begin(sampleBook()); }) }, "Ver un ejemplo"));
   $("#main").replaceChildren(h("div", { class: "welcome" },
     h("h1", {}, first ? "Llevá la cuenta de lo que prestás" : "Hola de nuevo"),
     found.kind === "failed"
       ? h("p", { class: "notice" }, icon("alert"), `No pude abrir ${found.name}. ${found.message}`)
       : h("p", {}, "Pesos y dólares por persona, con la inflación al día. Tus datos quedan en un archivo de tu computadora."),
-    h("div", { class: "stack" }, stack)));
+    h("div", { class: "stack" }, stack), others));
 }
 
 /** Datos inventados, relativos a la fecha de hoy. */

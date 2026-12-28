@@ -21,7 +21,7 @@ async function main() {
   const browser = await chromium.launch();
   const only = process.argv[2];
   const results = await Promise.all(Object.entries(tests).filter(([name]) => !only || name.includes(only)).map(async ([name, test]) => {
-    const context = await browser.newContext({ locale: "es-AR", viewport: { width: 1280, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
+    const context = await browser.newContext({ locale: "es-AR", viewport: { width: 1280, height: 900 } });
     context.setDefaultTimeout(8000);
     const errors = [];
     try {
@@ -61,6 +61,10 @@ class App {
       FileSystemFileHandle.prototype.queryPermission ??= async () => "granted";
       FileSystemFileHandle.prototype.requestPermission ??= async () => "granted";
       window.showSaveFilePicker = file;
+      // El portapapeles es uno solo para todas las pruebas, que corren a la vez: cada página usa el suyo.
+      let copied = "";
+      navigator.clipboard.writeText = async (text) => { copied = text; };
+      navigator.clipboard.readText = async () => copied;
       window.showOpenFilePicker = async () => [await file()];
     });
     await page.goto(this.url);
@@ -73,8 +77,13 @@ class App {
     await this.click("Menú");
     await this.page.locator("#menu button", { hasText: name }).click();
   }
+  /** Empieza un libro nuevo, que ya ofrece crear la primera cuenta. */
+  async fresh() {
+    await this.click("Empezar de cero");
+    await this.page.waitForSelector("dialog");
+  }
   async account(name) {
-    await this.page.locator(".add-account, .welcome .primary").first().click();
+    if (!await this.page.locator("dialog").count()) await this.page.locator(".add-account").click();
     await this.page.fill("[name=name]", name);
     await this.click("Crear cuenta");
     await this.page.waitForSelector(`h1:text-is("${name}")`);
@@ -108,7 +117,7 @@ class App {
 const tests = {
   async "cargar, editar, borrar y deshacer"(app) {
     const { page } = app;
-    await app.click("Empezar de cero");
+    await app.fresh();
     await app.account("Ana");
     await app.add("Presté", "1.000", { note: "Compra", date: "2026-03-31" });
     // 1000 · 1,034 · 1,026 · 1,021
@@ -135,9 +144,32 @@ const tests = {
     assert.equal(await app.balance(), "$ 83,16");
   },
 
+  async "solo lo necesario a la vista"(app) {
+    const { page } = app;
+    await app.fresh();
+    await app.account("Ana");
+    await app.add("Presté", "100");
+    assert.equal(await page.locator("[data-key^=tile-]").count(), 1, "sin dólares no hay moneda que elegir");
+    assert.equal(await page.locator("#search").count(), 0);
+    await page.keyboard.press("n");
+    assert.equal(await page.isVisible("[name=category]"), false);
+    // El medio es opcional: elegir otro reemplaza, y repetir lo quita.
+    await page.check("[name=method][value=cash]");
+    await page.check("[name=method][value=transfer]");
+    assert.equal(await page.isChecked("[name=method][value=cash]"), false);
+    await page.uncheck("[name=method][value=transfer]");
+    await page.fill("[name=amount]", "-40");
+    await page.click("dialog .more summary");
+    await page.check("[name=kind][value=adjust]");
+    assert.equal(await page.isChecked("[name=kind][value=loan]"), false);
+    await app.click("Guardar");
+    await page.waitForSelector("dialog", { state: "detached" });
+    assert.equal(await app.balance(), "$ 60,00");
+  },
+
   async "errores junto al campo"(app) {
     const { page } = app;
-    await app.click("Empezar de cero");
+    await app.fresh();
     await app.account("Ana");
     await page.keyboard.press("n");
     for (const [amount, message] of [["", "Falta el importe"], ["12,345", "No entiendo"], ["-5", "sin signo"], ["0", "cero"]]) {
@@ -159,7 +191,7 @@ const tests = {
 
   async "guardar solo en el archivo y retomarlo"(app) {
     const { page } = app;
-    await app.click("Empezar de cero");
+    await app.fresh();
     await app.account("Ana");
     await app.add("Presté", "100", { note: "Uno" });
     await app.click("Guardar en un archivo");
@@ -193,6 +225,8 @@ const tests = {
 
     // Empezar otro libro no puede tocar el archivo anterior.
     await app.menu("Empezar de cero");
+    await page.waitForSelector("dialog:has-text('Nueva cuenta')");
+    await page.keyboard.press("Escape");
     await page.waitForSelector("h1:text-is('Creá tu primera cuenta')");
     assert.equal(JSON.parse(await app.file()).accounts[0].moves.length, 3);
     await app.menu("Abrir archivo");
@@ -202,7 +236,7 @@ const tests = {
 
   async "el archivo desaparece"(app) {
     const { page } = app;
-    await app.click("Empezar de cero");
+    await app.fresh();
     await app.account("Ana");
     await app.click("Guardar en un archivo");
     await app.saved();
@@ -217,7 +251,7 @@ const tests = {
 
   async "Atrás no queda atrapado"(app) {
     const { page } = app;
-    await app.click("Probar con datos de ejemplo");
+    await app.click("Ver un ejemplo");
     const entries = () => page.evaluate(() => history.length);
     const before = await entries();
     await page.click(".accounts a:has-text('Bruno')");
@@ -236,7 +270,7 @@ const tests = {
     await app.overwrite("no es json");
     await app.click("Abrir mi archivo");
     await page.waitForSelector("#toast.on:has-text('dañado')");
-    await app.click("Empezar de cero");
+    await app.fresh();
     await app.account("Ana");
     await app.menu("Abrir archivo");
     await app.click("Cancelar"); // Avisa: lo cargado está solo en el navegador.
@@ -255,7 +289,7 @@ const tests = {
 
   async "permiso para retomar el archivo"(app) {
     const { page } = app;
-    await app.click("Empezar de cero");
+    await app.fresh();
     await app.account("Ana");
     await app.click("Guardar en un archivo");
     await app.saved();
@@ -276,7 +310,7 @@ const tests = {
     const { page } = app;
     await page.addInitScript(() => { delete window.showSaveFilePicker; delete window.showOpenFilePicker; });
     await page.reload();
-    await app.click("Empezar de cero");
+    await app.fresh();
     await app.account("Ana");
     await app.add("Presté", "100");
     const downloading = page.waitForEvent("download");
@@ -296,7 +330,7 @@ const tests = {
   },
 
   async "dos pestañas"(app, context) {
-    await app.click("Empezar de cero");
+    await app.fresh();
     await app.account("Ana");
     const other = await new App(context, app.url, app.errors).open();
     await other.account("Beto");
@@ -310,7 +344,7 @@ const tests = {
   async "inflación: sin internet, manual y publicada"(app) {
     const { page } = app;
     app.online = false;
-    await app.click("Empezar de cero");
+    await app.fresh();
     await app.account("Ana");
     await app.add("Presté", "1000", { date: "2026-04-10" });
     assert.match(await app.text("main .notice"), /abril 2026, mayo 2026/);
@@ -319,6 +353,7 @@ const tests = {
     await app.menu("Inflación");
     await app.click("Actualizar ahora");
     await page.waitForSelector("#toast.on:has-text('Revisá la conexión')");
+    await page.click("dialog .more summary");
     await page.fill("[name=value]", "10");
     await app.click("Guardar índice");
     await page.waitForSelector("dialog td:has-text('Cargado a mano')");
@@ -335,9 +370,9 @@ const tests = {
   async "importar la planilla"(app) {
     const { page } = app;
     const picking = page.waitForEvent("filechooser");
-    await app.click("Importar planilla .xlsx");
+    await app.click("Importar una planilla");
     await (await picking).setFiles(SHEET);
-    await page.waitForSelector("dialog .issues");
+    await page.click("dialog .more summary");
     assert.equal(await page.locator(".issues li").count(), 9);
     assert.match(await app.text(".issues"), /C6 La inflación se calcula sobre B4 en vez de B6/);
     await app.click("Copiar informe");
@@ -354,14 +389,13 @@ const tests = {
 
   async "buscar, filtrar, exportar y compartir"(app) {
     const { page } = app;
-    await app.click("Probar con datos de ejemplo");
+    await app.click("Ver un ejemplo");
     await page.keyboard.press("/");
     await page.keyboard.type("FARMÁCIA");
     assert.equal(await page.locator(".moves .line").count(), 1);
     await page.fill("#search", "zzz");
     assert.match(await app.text(".moves"), /Nada coincide/);
-    await page.fill("#search", "");
-    await page.selectOption("[data-key=kind]", "repayment");
+    await page.fill("#search", "me devolvieron");
     assert.equal(await page.locator(".moves .line").count(), 2);
 
     const downloading = page.waitForEvent("download");
@@ -376,7 +410,7 @@ const tests = {
 
   async "solo con teclado"(app) {
     const { page } = app;
-    await app.click("Probar con datos de ejemplo");
+    await app.click("Ver un ejemplo");
     const active = () => page.evaluate(() => document.activeElement.dataset.key ?? document.activeElement.className);
     await page.focus("[data-key=tile-ARS]");
     await page.keyboard.press("ArrowRight");
@@ -403,7 +437,7 @@ const tests = {
   async "celular"(app) {
     const { page } = app;
     await page.setViewportSize({ width: 360, height: 740 });
-    await app.click("Probar con datos de ejemplo");
+    await app.click("Ver un ejemplo");
     await page.waitForSelector("#side .accounts");
     assert.equal(await page.isVisible("#main"), false);
     await page.click(".accounts a:has-text('Obra')");

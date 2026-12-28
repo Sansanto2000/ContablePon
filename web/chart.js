@@ -1,6 +1,6 @@
 // Evolución del saldo al cierre de cada mes. Los mismos valores están en la tabla de movimientos.
 
-const HEIGHT = 170;
+const HEIGHT = 140;
 const PAD = { top: 12, right: 12, bottom: 24, left: 52 };
 
 /** Marcas redondas que cubren el rango, incluido el cero. */

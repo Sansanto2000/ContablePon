@@ -59,6 +59,10 @@ const money = (cents, currency) => minus(moneyFormat[currency].format(cents / 10
 const signed = (cents, currency) => minus(moneyFormat[`${currency}+`].format(cents / 100));
 /** Como se escribiría a mano: `1500,5` */
 const editable = (cents) => (cents / 100).toLocaleString("es-AR", { useGrouping: false, maximumFractionDigits: 2 });
+/** Para los listados: sin centavos en pesos, y en dólares solo si los hay. El detalle siempre es exacto. */
+const brief = (cents, currency) => minus(new Intl.NumberFormat("es-AR", {
+  style: "currency", currency, signDisplay: "negative", ...(currency === "ARS" ? { maximumFractionDigits: 0 } : { trailingZeroDisplay: "stripIfInteger" }),
+}).format(cents / 100));
 const percent = (rate) => `${(rate / 100).toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} %`;
 const compact = (cents) => minus((cents / 100).toLocaleString("es-AR", { notation: "compact", maximumFractionDigits: 1 }));
 
@@ -124,6 +128,8 @@ function showProblem(form, error) {
   const input = error.field && form.elements[error.field];
   const message = h("p", { class: "problem", id: "problem", role: "alert" }, icon("alert"), error.message);
   if (input instanceof Element) {
+    const folded = input.closest("details");
+    if (folded) folded.open = true;
     input.setAttribute("aria-invalid", "true");
     input.setAttribute("aria-describedby", "problem");
     input.closest(".field").append(message);
@@ -143,11 +149,15 @@ function clearProblems(form) {
 const field = (label, input, hint) =>
   h("div", { class: "field" }, h("label", {}, h("span", {}, label), input), hint && h("p", { class: "hint" }, hint));
 
-/** Grupo de opciones excluyentes con aspecto de botones. `options`: [valor, texto, ícono]. */
-const choice = (legend, name, options, current, { hideLegend = false } = {}) =>
+/** Lo que casi nunca hace falta, a un clic. */
+const more = (label, open, ...content) =>
+  h("details", { class: "more", open }, h("summary", {}, label), h("div", { class: "form" }, content));
+
+/** Grupo de opciones excluyentes con aspecto de botones. `options`: [valor, texto, ícono]. Si es `optional`, se puede destildar. */
+const choice = (legend, name, options, current, { hideLegend = false, optional = false } = {}) =>
   h("fieldset", { class: "choice" }, h("legend", { class: hideLegend && "sr" }, legend),
     h("div", {}, options.map(([value, label, glyph]) =>
-      h("label", {}, h("input", { type: "radio", name, value, checked: value === current }), h("span", {}, glyph && icon(glyph), label)))));
+      h("label", {}, h("input", { type: optional ? "checkbox" : "radio", name, value, checked: value === current, onchange: optional && onlyOne }), h("span", {}, glyph && icon(glyph), label)))));
 
 function download(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -162,4 +172,7 @@ function pickFile(accept) {
     input.addEventListener("cancel", () => resolve());
     input.click();
   });
+}
+function onlyOne({ target }) {
+  for (const other of target.closest("fieldset").querySelectorAll("input")) if (other !== target) other.checked = false;
 }
