@@ -37,6 +37,22 @@ El día 1 de cada mes se aplica el índice del mes anterior al saldo en pesos co
 
 Si falta un índice, la app lo avisa y completa el saldo cuando se publica.
 
+## Precisión
+
+La app no usa números de coma flotante (`double`) para los saldos, porque no representan bien los decimales. Usa enteros.
+
+| Qué | Decimales |
+|---|---|
+| Importes que cargás y saldos que ves | **2**, exactos al centavo |
+| Índices de inflación | **2** (2,25 %) |
+| Cálculo interno de los saldos | **12** |
+
+**Es seguro operar hasta 2 decimales.** Si escribís más, la app lo rechaza en lugar de redondear sin avisar; al importar una planilla, lo informa.
+
+La inflación compuesta genera fracciones de centavo. La app las conserva de un mes a otro con 12 decimales y redondea solo al mostrar, así que no se acumulan: en 30 años al 2 % mensual, el error es menor a una cienmilésima de centavo.
+
+Cada movimiento puede ser de hasta $ 1 billón, y los saldos se muestran exactos hasta $ 70 billones.
+
 ## Atajos
 
 | Tecla | Acción |
