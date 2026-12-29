@@ -466,6 +466,10 @@ fn read_sheet(
             previous = written.or(previous);
             continue;
         }
+        if (change * 100.0 - amount as f64).abs() > 1e-4 {
+            let message = "El importe tiene más de dos decimales: se importa redondeado al centavo.".into();
+            report(row, columns.change, message, None, None);
+        }
         if amount == 0 {
             continue;
         }

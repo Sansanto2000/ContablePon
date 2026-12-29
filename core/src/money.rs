@@ -74,10 +74,36 @@ pub fn format(cents: i64, currency: Currency) -> String {
     format!("{sign}{symbol} {}", digits.trim_start_matches('-'))
 }
 
-/// Aplica una tasa en centésimos de punto (`220` = 2,2 %) y redondea al centavo.
-pub fn percent(cents: i64, rate: i32) -> i64 {
-    let product = i128::from(cents) * i128::from(rate);
-    let half = if product < 0 { -5_000 } else { 5_000 };
-    let result = (product + half) / 10_000;
-    result.clamp(i128::from(i64::MIN / 4), i128::from(i64::MAX / 4)) as i64
+/// Saldo con doce decimales de peso. La inflación compuesta genera fracciones de centavo:
+/// si se redondearan cada mes, el error se acumularía. Se redondea solo al mostrar.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Exact(i128);
+
+impl Exact {
+    /// Unidades por centavo.
+    const SCALE: i128 = 10_000_000_000;
+    /// Tope que deja lugar para multiplicar por cualquier índice sin desbordar.
+    const LIMIT: i128 = (i64::MAX / 4) as i128 * Self::SCALE;
+
+    pub fn plus(self, cents: i64) -> Self {
+        Self((self.0 + i128::from(cents) * Self::SCALE).clamp(-Self::LIMIT, Self::LIMIT))
+    }
+
+    /// Suma una tasa en centésimos de punto (`220` = 2,2 %).
+    pub fn grow(self, rate: i32) -> Self {
+        Self((self.0 + divide(self.0 * i128::from(rate), 10_000)).clamp(-Self::LIMIT, Self::LIMIT))
+    }
+
+    pub fn cents(self) -> i64 {
+        divide(self.0, Self::SCALE) as i64
+    }
+
+    pub fn is_zero(self) -> bool {
+        self.0 == 0
+    }
+}
+
+/// Redondea al más cercano; la mitad se aleja del cero.
+fn divide(value: i128, by: i128) -> i128 {
+    (value + value.signum() * by / 2) / by
 }

@@ -6,7 +6,7 @@ El repositorio es público. Nunca subas datos reales: ni nombres, ni importes, n
 
 ## Convenciones
 
-- Los importes son centavos enteros (`i64`) y los índices, centésimos de punto. Nada de coma flotante en los saldos.
+- Los importes son centavos enteros (`i64`) y los índices, centésimos de punto. Los saldos se componen con `money::Exact` (12 decimales) y se redondean solo al mostrar. Nada de coma flotante en los saldos.
 - La inflación se calcula, no se guarda como movimiento.
 - Las reglas van en `core/`; `web/` solo muestra lo que el núcleo responde.
 - Los textos del usuario se insertan como nodos de texto, nunca como HTML.

@@ -288,7 +288,11 @@ fn find_move(book: &Book, id: u32) -> Option<(usize, usize)> {
 /// `2,2`, `2.2` o `2,2 %` a centésimos de punto.
 fn parse_rate(text: &str) -> Result<i32, String> {
     let bad = "Escribí un porcentaje, por ejemplo 2,2.";
-    let value: f64 = text.replace('%', "").trim().replace(',', ".").parse().map_err(|_| bad)?;
+    let text = text.replace('%', "").trim().replace(',', ".");
+    let value: f64 = text.parse().map_err(|_| bad)?;
+    if text.split_once('.').is_some_and(|(_, tail)| tail.len() > 2) {
+        return Err("Usá hasta dos decimales, por ejemplo 2,25.".into()); // Redondear en silencio cambiaría el saldo.
+    }
     if !value.is_finite() || value.abs() >= 1_000.0 {
         return Err(bad.into());
     }

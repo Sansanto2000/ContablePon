@@ -2,7 +2,7 @@
 
 use crate::date::{Date, Month};
 use crate::model::{Account, AccountKind, Book, Currency, Kind, Move, Rates, Source};
-use crate::money;
+use crate::money::Exact;
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]
@@ -58,6 +58,7 @@ pub fn ledger<'a>(account: &'a Account, currency: Currency, rates: &Rates, today
         history: Vec::new(),
         pending: Vec::new(),
     };
+    let mut exact = Exact::default();
     let mut moves = account.moves.iter().filter(|m| m.currency == currency).peekable();
     let Some(mut month) = moves.peek().map(|m| m.date.month()) else { return out };
     let indexed = account.indexed && currency == Currency::Ars;
@@ -65,7 +66,8 @@ pub fn ledger<'a>(account: &'a Account, currency: Currency, rates: &Rates, today
 
     loop {
         while let Some(item) = moves.next_if(|m| m.date.month() == month) {
-            out.balance = out.balance.saturating_add(item.amount);
+            exact = exact.plus(item.amount);
+            out.balance = exact.cents();
             if item.amount >= 0 {
                 out.added = out.added.saturating_add(item.amount);
             } else {
@@ -78,11 +80,13 @@ pub fn ledger<'a>(account: &'a Account, currency: Currency, rates: &Rates, today
             return out;
         }
         let next = month.next();
-        if indexed && out.balance != 0 && next.first_day() <= today {
+        if indexed && !exact.is_zero() && next.first_day() <= today {
             match rates.get(&month) {
                 Some(rate) => {
-                    let amount = money::percent(out.balance, rate.value);
-                    out.balance = out.balance.saturating_add(amount);
+                    exact = exact.grow(rate.value);
+                    // Diferencia entre los saldos que se ven: así cada renglón suma justo.
+                    let amount = exact.cents() - out.balance;
+                    out.balance = exact.cents();
                     out.inflation = out.inflation.saturating_add(amount);
                     out.lines.push(Line::Inflation {
                         date: next.first_day(),

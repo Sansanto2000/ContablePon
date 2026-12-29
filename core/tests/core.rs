@@ -1,7 +1,8 @@
 use contablepon_core::date::{Date, Month};
 use contablepon_core::ledger::{ledger, Ledger, Line};
 use contablepon_core::model::{Book, Currency};
-use contablepon_core::{money, App};
+use contablepon_core::money::{self, Exact};
+use contablepon_core::App;
 use serde_json::{json, Value};
 
 const TODAY: &str = "2026-06-15";
@@ -77,10 +78,31 @@ fn writes_amounts() {
 
 #[test]
 fn rounds_percentages_symmetrically() {
-    assert_eq!(money::percent(10_000, 220), 220);
-    assert_eq!(money::percent(25, 200), 1); // 0,5 → 1
-    assert_eq!(money::percent(-25, 200), -1);
-    assert_eq!(money::percent(24, 200), 0);
+    let grow = |cents, rate| Exact::default().plus(cents).grow(rate).cents();
+    assert_eq!(grow(10_000, 220), 10_220);
+    assert_eq!(grow(25, 200), 26); // 25,5 → 26
+    assert_eq!(grow(-25, 200), -26);
+    assert_eq!(grow(24, 200), 24);
+}
+
+/// Los valores esperados se calcularon aparte, con fracciones exactas.
+#[test]
+fn compounding_never_drifts() {
+    let published = [
+        2060, 1320, 1100, 880, 420, 460, 400, 420, 350, 270, 240, 270, 220, 240, 370, 280, 150, 160, 190, 190, 210,
+        230, 250, 280, 290, 290, 340, 260, 210, 190, 210, 170, 190, 220, 150,
+    ];
+    let check = |cents: i64, rates: Vec<i32>, expected: i64| {
+        let end = rates.iter().fold(Exact::default().plus(cents), |balance, rate| balance.grow(*rate));
+        assert_eq!(end.cents(), expected, "{cents} en {} meses", rates.len());
+    };
+    check(123456789, vec![200; 360], 154019890913);
+    check(-999999, vec![235; 240], -263683434);
+    check(75000000, published.to_vec(), 275343049);
+    check(33, published.repeat(4), 5995);
+    check(100000000000000, vec![300; 36], 289827832800267);
+    // Lo absurdo se frena en el tope, sin desbordar.
+    assert!((0..5_000).fold(Exact::default().plus(money::MAX), |balance, _| balance.grow(99_999)).cents() > 0);
 }
 
 #[test]
@@ -100,9 +122,9 @@ fn inflation_compounds_on_the_closing_balance() {
     add(&mut app, "2026-04-01", "loan", "500"); // El día 1 no recibe el índice de marzo.
     let out = view(&mut app, 1);
     let ars = &out["detail"]["ars"];
-    // 1000 → +3,4 % = 1034; +500 = 1534; +2,6 % = 1573,88; +2,1 % = 1606,93
-    assert_eq!(ars["balance"], 160_693);
-    assert_eq!(ars["inflation"], 10_693);
+    // 1000 → +3,4 % = 1034; +500 = 1534; +2,6 % = 1573,884; +2,1 % = 1606,9356
+    assert_eq!(ars["balance"], 160_694);
+    assert_eq!(ars["inflation"], 10_694);
     let types: Vec<_> = ars["lines"].as_array().unwrap().iter().map(|l| l["type"].as_str().unwrap()).collect();
     assert_eq!(types, ["move", "inflation", "move", "inflation", "inflation"]);
     assert_eq!(ars["lines"][1]["date"], "2026-04-01");
@@ -173,6 +195,7 @@ fn rejects_bad_input_and_says_where() {
     );
     assert_eq!(edit(&mut app, json!({ "do": "set_rate", "month": "2026-06", "value": "2" }))["field"], "month");
     assert_eq!(edit(&mut app, json!({ "do": "set_rate", "month": "2026-05", "value": "dos" }))["field"], "value");
+    assert_eq!(edit(&mut app, json!({ "do": "set_rate", "month": "2026-05", "value": "2,217" }))["field"], "value");
     assert!(edit(&mut app, json!({ "do": "delete_move", "id": 99 }))["error"].is_string());
     assert!(app.respond("{").get("error").is_some());
 }
