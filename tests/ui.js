@@ -477,13 +477,19 @@ const tests = {
 
   async "agregar un fondo propio"(app) {
     const { page } = app;
-    await app.sample();
+    await app.fresh();
+    await app.account("Ana");
+    // Desde el + de cada sección, el tipo no se pregunta.
+    await page.click("[data-key=new-loan]");
+    assert.equal(await page.locator("dialog [type=radio]").count(), 0);
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("dialog", { state: "detached" });
     await app.click("Nuevo fondo propio");
-    assert.equal(await page.isChecked("[name=kind][value=own]"), true);
+    assert.equal(await page.locator("dialog [type=radio]").count(), 0);
     await page.fill("[name=name]", "Viaje");
     await app.click("Crear cuenta");
     await page.waitForSelector("h1:text-is('Viaje')");
-    assert.equal(await page.locator("#side section:has-text('Fondos propios') .accounts li").count(), 2);
+    assert.equal(await page.locator("#side section:has-text('Fondos propios') .accounts li").count(), 1);
   },
 
   async "solo con teclado"(app) {

@@ -102,13 +102,16 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
 
 const NEW_ACCOUNT = { loan: "Nueva cuenta", own: "Nuevo fondo propio" };
 
-/** `kind` es el tipo que viene elegido en una cuenta nueva. */
-function accountDialog(account, kind = account?.kind ?? "loan") {
+/** Con `fixed`, el tipo ya lo definió la sección y no se pregunta. */
+function accountDialog(account, fixed) {
+  const kind = fixed ?? account?.kind ?? "loan";
+  const hint = h("p", { class: "hint own", role: "status" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben ni se ajusta por inflación.");
   const form = h("form", { novalidate: true, class: "form" },
-    field("Nombre", h("input", { name: "name", maxlength: 60, required: true, value: account?.name ?? "", autocomplete: "off", placeholder: "Una persona o un proyecto" })),
-    more("Más opciones", Boolean(account) || kind === "own",
-      choice("Qué es", "kind", [["loan", "Terceros", "person"], ["own", "Fondo propio", "savings"]], kind),
-      h("p", { class: "hint own", role: "status" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben ni se ajusta por inflación."),
+    field("Nombre", h("input", { name: "name", maxlength: 60, required: true, value: account?.name ?? "", autocomplete: "off", placeholder: fixed === "own" ? "Ahorros, vacaciones…" : "Una persona o un proyecto" })),
+    fixed && h("input", { type: "hidden", name: "kind", value: fixed }),
+    fixed === "own" && hint,
+    more("Más opciones", Boolean(account),
+      !fixed && [choice("Qué es", "kind", [["loan", "Terceros", "person"], ["own", "Fondo propio", "savings"]], kind), hint],
       field("Nota", h("input", { name: "note", maxlength: 200, value: account?.note ?? "", autocomplete: "off" }))),
     h("div", { class: "actions" },
       account && h("button", { type: "button", class: "danger", onclick: remove }, "Borrar"),

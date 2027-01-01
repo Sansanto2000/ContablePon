@@ -145,7 +145,7 @@ function sidebar() {
       total("Te deben", totals.owed_ars, totals.owed_usd) || h("div", { class: "total" }, h("span", {}, "Te deben"), h("strong", {}, brief(0, "ARS"))),
       total("Debés", totals.owe_ars, totals.owe_usd)),
     accountGroup("loan", "Cuentas", loans),
-    own.length > 0 ? accountGroup("own", "Fondos propios", own, own.length > 1 && [totals.own_ars, totals.own_usd]) : "",
+    accountGroup("own", "Fondos propios", own, own.length > 1 && [totals.own_ars, totals.own_usd]),
     archived.length > 0 ? h("details", { open: archived.some((a) => a.id === state.account) },
       h("summary", {}, `Archivadas (${archived.length})`), accountList(archived)) : "",
   ];
