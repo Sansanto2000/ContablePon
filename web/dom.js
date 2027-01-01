@@ -42,11 +42,11 @@ const ICONS = {
   more: "M5 12h.01M12 12h.01M19 12h.01",
   close: "M6 6l12 12M18 6 6 18",
   person: "M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20.5a8 6.5 0 0 1 16 0z",
-  savings: "M2 8.5a5.5 2.75 0 1 0 11 0a5.5 2.75 0 1 0-11 0v10a5.5 2.75 0 0 0 11 0v-10M2 13.5a5.5 2.75 0 0 0 11 0M19 20V5M15.75 8.25 19 5l3.25 3.25",
+  savings: "M3 18.25h6a1.75 1.75 0 0 1 0 3.5H3a1.75 1.75 0 0 1 0-3.5zM15 18.25h6a1.75 1.75 0 0 1 0 3.5h-6a1.75 1.75 0 0 1 0-3.5zM4.75 12.25h6a1.75 1.75 0 0 1 0 3.5h-6a1.75 1.75 0 0 1 0-3.5zM14 10.5l2.5-3 2.25 2.25L22.5 4M18 3.5h4.75v4.75",
   alert: "M12 8v5M12 16.5v.01M12 3 2.5 20h19z",
 };
 const icon = (name) =>
-  s("svg", { viewBox: "0 0 24 24", class: "ico", "aria-hidden": "true" }, s("path", { d: ICONS[name] }));
+  s("svg", { viewBox: "0 0 24 24", class: `ico ico-${name}`, "aria-hidden": "true" }, s("path", { d: ICONS[name] }));
 
 // ---- Formatos argentinos ----
 
