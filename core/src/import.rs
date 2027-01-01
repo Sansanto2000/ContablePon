@@ -131,7 +131,7 @@ impl Import {
                 Some(rate) => ("no coincide con el publicado.", Some(rate_text(rate.value))),
                 // Sin internet no hay con qué comparar.
                 None if book.rates.keys().last().is_none_or(|last| month < last) => continue,
-                None => ("todavía no está en la API de INDEC: la app lo suma cuando aparezca.", None),
+                None => ("todavía no está publicado: la app lo suma cuando aparezca.", None),
             };
             out.push(Issue {
                 sheet: "Inflación".into(),

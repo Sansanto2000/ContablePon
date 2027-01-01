@@ -45,6 +45,7 @@ enum Request {
     },
     Rates {
         official: Published,
+        backup: Published,
     },
     ParseAmount {
         text: String,
@@ -87,7 +88,7 @@ impl App {
             Request::File => json!({ "text": book.to_json() }),
             Request::View { today, account } => self.view(today, account),
             Request::Edit { today, command } => json!({ "id": self.editor.apply(command, today)? }),
-            Request::Rates { official } => json!({ "changed": self.editor.merge_rates(&official) }),
+            Request::Rates { official, backup } => json!({ "changed": self.editor.merge_rates(&official, &backup) }),
             Request::ParseAmount { text } => json!({ "amount": money::parse(&text)? }),
             Request::ImportPreview { today } => {
                 let import = self.import.as_ref().ok_or("Primero elegí una planilla.")?;

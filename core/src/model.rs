@@ -89,9 +89,8 @@ pub struct Account {
 pub enum Source {
     /// Serie de INDEC en datos.gob.ar.
     Indec,
-    /// De versiones anteriores, que completaban el último mes con ArgentinaDatos. Se descarta al abrir.
-    #[serde(rename = "backup")]
-    Unofficial,
+    /// ArgentinaDatos, hasta que la serie oficial publique el mes.
+    Backup,
     /// Cargada por el usuario: nunca se pisa.
     Manual,
 }
@@ -156,7 +155,6 @@ impl Book {
         }
         let mut book: Self = serde_json::from_str(text).map_err(|e| format!("El archivo está dañado: {e}"))?;
         book.version = VERSION;
-        book.rates.retain(|_, rate| rate.source != Source::Unofficial);
         book.check()?;
         for account in &mut book.accounts {
             account.moves.sort_by_key(|m| m.date);

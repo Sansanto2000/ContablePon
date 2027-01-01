@@ -6,7 +6,7 @@ const TODAY: &str = "2026-06-15";
 fn app() -> App {
     let mut app = App::default();
     let official = json!([["2026-01", 2.88], ["2026-02", 2.9], ["2026-03", 3.4], ["2026-04", 2.6], ["2026-05", 2.1]]);
-    app.respond(&json!({ "op": "rates", "official": official }).to_string());
+    app.respond(&json!({ "op": "rates", "official": official, "backup": [] }).to_string());
     app.set_import(import::read(include_bytes!("fixtures/planilla.xlsx")));
     app
 }

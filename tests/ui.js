@@ -11,7 +11,8 @@ const path = require("node:path");
 const PAGE = path.join(__dirname, "../dist/contablepon.html");
 const SHEET = path.join(__dirname, "../core/tests/fixtures/planilla.xlsx");
 const NOW = new Date("2026-06-15T12:00:00");
-const OFFICIAL = { data: [["2026-01-01", 0.0288], ["2026-02-01", 0.029], ["2026-03-01", 0.034], ["2026-04-01", 0.026], ["2026-05-01", 0.021]] };
+const OFFICIAL = { data: [["2026-01-01", 0.0288], ["2026-02-01", 0.029], ["2026-03-01", 0.034], ["2026-04-01", 0.026]] };
+const BACKUP = [{ fecha: "2026-04-30", valor: 9 }, { fecha: "2026-05-31", valor: 2.1 }];
 
 async function main() {
   const server = http.createServer((_, reply) => reply.setHeader("content-type", "text/html").end(fs.readFileSync(PAGE)));
@@ -53,6 +54,7 @@ class App {
     const serve = (body) => (route) => (this.online
       ? route.fulfill({ json: body, headers: { "access-control-allow-origin": "*" } }) : route.abort());
     await page.route("https://apis.datos.gob.ar/**", serve(OFFICIAL));
+    await page.route("https://api.argentinadatos.com/**", serve(BACKUP));
     await page.addInitScript(() => {
       const file = async () => (await navigator.storage.getDirectory()).getFileHandle("mis datos.contablepon", { create: true });
       // Los archivos privados no piden permiso y no tienen estos métodos.
@@ -358,11 +360,24 @@ const tests = {
     app.online = true;
     await app.click("Actualizar ahora");
     await page.waitForSelector("dialog td:has-text('INDEC')");
-    // Abril sale de INDEC (2,6); mayo queda como se cargó.
+    // Abril sale de INDEC (2,6) y no del respaldo (9); mayo queda como se cargó.
     assert.equal(await app.balance(), "$ 1.128,60");
     await app.click("Guardar índice"); // Vacío: vuelve al publicado.
-    await page.waitForSelector("dialog tr:has-text('Mayo 2026'):has-text('INDEC')");
+    await page.waitForSelector("dialog td:has-text('Provisorio')");
     assert.equal(await app.balance(), "$ 1.047,55");
+
+    // Al volver a abrir, el oficial ya está y reemplaza solo al provisorio.
+    await page.keyboard.press("Escape");
+    await app.click("Guardar en un archivo");
+    await app.saved();
+    await page.route("https://apis.datos.gob.ar/**", (route) => route.fulfill({
+      json: { data: [...OFFICIAL.data, ["2026-05-01", 0.03]] }, headers: { "access-control-allow-origin": "*" },
+    }));
+    await page.reload();
+    await page.waitForSelector("[data-key=tile-ARS]:has-text('1.056,78')");
+    await page.waitForTimeout(700);
+    await app.saved();
+    assert.match(await app.file(), /"2026-05": \{\s*"value": 300,\s*"source": "indec"/);
   },
 
   async "importar la planilla"(app) {

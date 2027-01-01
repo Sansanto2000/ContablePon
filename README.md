@@ -31,10 +31,11 @@ El día 1 de cada mes se aplica el índice del mes anterior al saldo en pesos co
 
 | Fuente | Uso |
 |---|---|
-| [Series de Tiempo de datos.gob.ar](https://datosgobar.github.io/series-tiempo-ar-api/) (IPC Nacional de INDEC) | La única automática |
-| Cargado a mano | Reemplaza al oficial |
+| [Series de Tiempo de datos.gob.ar](https://datosgobar.github.io/series-tiempo-ar-api/) (IPC Nacional de INDEC) | Principal |
+| [ArgentinaDatos](https://argentinadatos.com) | Provisorio: el último mes, hasta que la oficial lo cargue y lo reemplace sola |
+| Cargado a mano | Reemplaza a las otras dos |
 
-La app los busca cada vez que la abrís y quedan guardados en tu archivo. La API puede demorar varias semanas en incorporar un mes que INDEC ya anunció: mientras tanto, la app lo avisa y calcula el saldo sin ese mes. Cuando aparece, lo suma sola.
+La app los busca cada vez que la abrís y los guarda en tu archivo. Si falta un índice, lo avisa y completa el saldo cuando aparece.
 
 ## Precisión
 

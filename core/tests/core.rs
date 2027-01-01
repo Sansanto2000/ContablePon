@@ -34,7 +34,7 @@ fn app() -> App {
     let mut app = App::default();
     assert_eq!(edit(&mut app, json!({ "do": "add_account", "input": { "name": "Ana", "indexed": true } }))["id"], 1);
     let official = json!([["2026-01", 2.88], ["2026-02", 2.9], ["2026-03", 3.4], ["2026-04", 2.6], ["2026-05", 2.1]]);
-    ok(&mut app, json!({ "op": "rates", "official": official }));
+    ok(&mut app, json!({ "op": "rates", "official": official, "backup": [] }));
     app
 }
 
@@ -231,7 +231,7 @@ fn edits_moves_between_dates_and_accounts() {
 fn undo_keeps_downloaded_rates() {
     let mut app = app();
     add(&mut app, "2026-06-01", "loan", "10");
-    ok(&mut app, json!({ "op": "rates", "official": [["2025-12", 2.8]] }));
+    ok(&mut app, json!({ "op": "rates", "official": [["2025-12", 2.8]], "backup": [] }));
     edit(&mut app, json!({ "do": "undo" }));
     let out = view(&mut app, 1);
     assert_eq!((&out["accounts"][0]["moves"], &out["rates"]["2025-12"]["value"]), (&json!(0), &json!(280)));
@@ -241,32 +241,25 @@ fn undo_keeps_downloaded_rates() {
 }
 
 #[test]
-fn only_official_rates_unless_typed_by_hand() {
+fn official_beats_backup_and_manual_beats_both() {
     let mut app = App::default();
     let rate = |app: &mut App| ok(app, json!({ "op": "view", "today": TODAY }))["rates"]["2026-05"].clone();
-    let fetch =
-        |app: &mut App, official: Value| ok(app, json!({ "op": "rates", "official": official }))["changed"].clone();
-    assert_eq!(fetch(&mut app, json!([["2026-05", 2.149]])), 1);
+    let fetch = |app: &mut App, official: Value, backup: Value| {
+        ok(app, json!({ "op": "rates", "official": official, "backup": backup }))["changed"].clone()
+    };
+    fetch(&mut app, json!([]), json!([["2026-05", 2.0]]));
+    assert_eq!(rate(&mut app), json!({ "value": 200, "source": "backup" }));
+    assert_eq!(fetch(&mut app, json!([["2026-05", 2.149]]), json!([["2026-05", 2.0]])), 1);
     assert_eq!(rate(&mut app), json!({ "value": 210, "source": "indec" }));
-    assert_eq!(fetch(&mut app, json!([["2026-05", 2.1]])), 0);
+    assert_eq!(fetch(&mut app, json!([]), json!([["2026-05", 2.0]])), 0);
     edit(&mut app, json!({ "do": "set_rate", "month": "2026-05", "value": "3,25%" }));
-    assert_eq!(fetch(&mut app, json!([["2026-05", 2.1]])), 0);
+    fetch(&mut app, json!([["2026-05", 2.1]]), json!([]));
     assert_eq!(rate(&mut app), json!({ "value": 325, "source": "manual" }));
     edit(&mut app, json!({ "do": "set_rate", "month": "2026-05", "value": "" }));
     assert!(rate(&mut app).is_null());
-    assert_eq!(fetch(&mut app, json!([["2026-05", 2.1]])), 1);
+    assert_eq!(fetch(&mut app, json!([["2026-05", 2.1]]), json!([])), 1);
     edit(&mut app, json!({ "do": "set_rate", "month": "2026-05", "value": "" }));
     assert_eq!(rate(&mut app)["source"], "indec", "vaciar un índice publicado no lo borra");
-}
-
-#[test]
-fn old_files_lose_their_unofficial_rates() {
-    let text = json!({ "app": "ContablePon", "version": 1, "accounts": [], "rates": {
-        "2026-04": { "value": 260, "source": "indec" }, "2026-05": { "value": 210, "source": "backup" },
-        "2026-06": { "value": 200, "source": "manual" },
-    } });
-    let months: Vec<_> = Book::from_json(&text.to_string()).unwrap().rates.into_keys().map(|m| m.month).collect();
-    assert_eq!(months, [4, 6]);
 }
 
 #[test]

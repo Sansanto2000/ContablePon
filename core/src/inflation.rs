@@ -1,4 +1,4 @@
-//! Índices mensuales: los de INDEC, salvo que se cargue uno a mano.
+//! Índices mensuales: de dónde salen y cuál gana.
 
 use crate::date::Month;
 use crate::model::{Rate, Rates, Source};
@@ -14,17 +14,22 @@ fn to_rate(percent: f64) -> Option<i32> {
     (percent.is_finite() && percent.abs() < 1_000.0).then(|| (percent * 10.0).round() as i32 * 10)
 }
 
-/// Incorpora lo descargado sin pisar lo manual. Devuelve cuántos meses cambiaron.
-pub fn merge(rates: &mut Rates, official: &Published) -> usize {
-    let mut changed = 0;
-    for (month, percent) in official.iter().filter(|(month, _)| *month >= FIRST) {
-        let Some(value) = to_rate(*percent) else { continue };
-        let rate = Rate { value, source: Source::Indec };
-        if rates.get(month).is_some_and(|old| old.source == Source::Manual || *old == rate) {
-            continue;
+/// Incorpora lo descargado. Devuelve cuántos meses cambiaron.
+/// Lo manual no se pisa y el respaldo no reemplaza a lo oficial.
+pub fn merge(rates: &mut Rates, official: &Published, backup: &Published) -> usize {
+    let before = rates.clone();
+    for (source, list) in [(Source::Backup, backup), (Source::Indec, official)] {
+        for (month, percent) in list.iter().filter(|(month, _)| *month >= FIRST) {
+            let Some(value) = to_rate(*percent) else { continue };
+            let keep = match rates.get(month).map(|r| r.source) {
+                Some(Source::Manual) => true,
+                Some(Source::Indec) => source == Source::Backup,
+                _ => false,
+            };
+            if !keep {
+                rates.insert(*month, Rate { value, source });
+            }
         }
-        rates.insert(*month, rate);
-        changed += 1;
     }
-    changed
+    rates.iter().filter(|(month, rate)| before.get(month) != Some(rate)).count()
 }

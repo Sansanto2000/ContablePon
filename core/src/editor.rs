@@ -188,11 +188,11 @@ impl Editor {
     }
 
     /// Los índices descargados no son un cambio del usuario: valen también al deshacer.
-    pub fn merge_rates(&mut self, official: &Published) -> usize {
+    pub fn merge_rates(&mut self, official: &Published, backup: &Published) -> usize {
         for book in self.undo.iter_mut().chain(&mut self.redo) {
-            inflation::merge(&mut book.rates, official);
+            inflation::merge(&mut book.rates, official, backup);
         }
-        inflation::merge(&mut self.book.rates, official)
+        inflation::merge(&mut self.book.rates, official, backup)
     }
 }
 
