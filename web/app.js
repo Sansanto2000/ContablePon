@@ -57,7 +57,7 @@ function updateRates({ quiet = true } = {}) {
   updating ??= rates.update().finally(() => { updating = null; });
   return updating.then((count) => {
     if (count && state.view) changed();
-    if (!quiet) toast(count ? `${plural(count, "índice nuevo", "índices nuevos")}.` : "Ya tenés los últimos índices publicados.");
+    if (!quiet) toast(count ? `${plural(count, "índice nuevo", "índices nuevos")}.` : "Ya tenés los últimos índices oficiales.");
   }, (error) => { if (!quiet) toast(error.message); });
 }
 
@@ -245,7 +245,7 @@ function accountScreen() {
 
 function pendingText(pending) {
   const list = pending.length > 3 ? plural(pending.length, "mes", "meses") : pending.map(monthName).join(", ");
-  return `Falta la inflación de ${list}. Se suma sola cuando se publique.`;
+  return `Falta la inflación de ${list}. Se suma sola cuando llegue el dato oficial.`;
 }
 
 // ---- Movimientos ----

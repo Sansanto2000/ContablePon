@@ -151,7 +151,7 @@ function accountDialog(account) {
   form.elements.name.focus();
 }
 
-const SOURCES = { indec: "INDEC", backup: "ArgentinaDatos", manual: "Cargado a mano" };
+const SOURCES = { indec: "INDEC", manual: "Cargado a mano" };
 
 function ratesDialog() {
   const now = today();
@@ -172,7 +172,7 @@ function ratesDialog() {
   } }, "Actualizar ahora");
 
   const form = h("form", { novalidate: true, class: "form" },
-    h("p", {}, "El día 1 se suma a los pesos la inflación del mes anterior. Los índices se descargan solos."),
+    h("p", {}, "El día 1 se suma a los pesos la inflación del mes anterior. Los índices oficiales de INDEC se descargan solos."),
     list,
     more("Corregir un mes", false,
       h("div", { class: "row three" }, field("Mes", month), field("Año", year), field("Índice (%)", value)),

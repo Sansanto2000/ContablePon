@@ -5,7 +5,7 @@
 
 use crate::date::{Date, Month};
 use crate::ledger::ledger;
-use crate::model::{Account, AccountKind, Book, Currency, Kind, Method, Move, Rate, Rates, Source};
+use crate::model::{Account, AccountKind, Book, Currency, Kind, Method, Move};
 use crate::money;
 use calamine::{Data, Range, Reader, Xlsx};
 use serde::{Deserialize, Serialize};
@@ -102,17 +102,7 @@ pub fn read(bytes: &[u8]) -> Result<Import, String> {
 }
 
 impl Import {
-    /// Índices del libro completados con los de la planilla donde falten.
-    fn rates(&self, book: &Book) -> Rates {
-        let mut rates = book.rates.clone();
-        for (month, value, _) in &self.rates {
-            rates.entry(*month).or_insert(Rate { value: *value, source: Source::Backup });
-        }
-        rates
-    }
-
     pub fn preview(&self, book: &Book, today: Date) -> Vec<SheetPreview<'_>> {
-        let rates = self.rates(book);
         self.sheets
             .iter()
             .map(|sheet| {
@@ -126,7 +116,7 @@ impl Import {
                     archived: sheet.archived,
                     moves: sheet.moves.len(),
                     sheet_balance: sheet.balance,
-                    app_balance: ledger(&account, sheet.currency, &rates, today).balance,
+                    app_balance: ledger(&account, sheet.currency, &book.rates, today).balance,
                 }
             })
             .collect()
@@ -136,21 +126,20 @@ impl Import {
     pub fn issues(&self, book: &Book, today: Date) -> Vec<Issue> {
         let mut out = Vec::new();
         for (month, value, cell) in &self.rates {
-            if let Some(rate) = book.rates.get(month).filter(|r| r.source != Source::Backup || r.value != *value) {
-                if rate.value != *value {
-                    out.push(Issue {
-                        sheet: "Inflación".into(),
-                        cell: cell.clone(),
-                        message: format!(
-                            "El índice de {} de {} no coincide con el publicado.",
-                            month.name(),
-                            month.year
-                        ),
-                        found: Some(rate_text(*value)),
-                        expected: Some(rate_text(rate.value)),
-                    });
-                }
-            }
+            let (message, expected) = match book.rates.get(month) {
+                Some(rate) if rate.value == *value => continue,
+                Some(rate) => ("no coincide con el publicado.", Some(rate_text(rate.value))),
+                // Sin internet no hay con qué comparar.
+                None if book.rates.keys().last().is_none_or(|last| month < last) => continue,
+                None => ("todavía no está en la API de INDEC: la app lo suma cuando aparezca.", None),
+            };
+            out.push(Issue {
+                sheet: "Inflación".into(),
+                cell: cell.clone(),
+                message: format!("El índice de {} de {} {message}", month.name(), month.year),
+                found: Some(rate_text(*value)),
+                expected,
+            });
         }
         for issue in &self.issues {
             out.push(Issue {
@@ -161,10 +150,10 @@ impl Import {
                 expected: issue.expected.clone(),
             });
         }
-        let rates = self.rates(book);
         for sheet in self.sheets.iter().filter(|s| s.currency == Currency::Ars && s.kind == AccountKind::Loan) {
             let Some(first) = sheet.moves.first() else { continue };
-            let missing: Vec<String> = rates
+            let missing: Vec<String> = book
+                .rates
                 .keys()
                 .filter(|m| **m >= first.date.month() && m.next().first_day() <= today && !sheet.applied.contains(m))
                 .map(|m| format!("{} {}", m.name(), m.year))
@@ -183,7 +172,6 @@ impl Import {
     }
 
     pub fn apply(&self, book: &mut Book, choices: &[Choice]) -> Result<(), String> {
-        book.rates = self.rates(book);
         let mut cleared = HashSet::new();
         for choice in choices {
             let sheet =
