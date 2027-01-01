@@ -10,6 +10,7 @@ const KIND_HINTS = {
   adjust: "Corrige el saldo. Usá un importe negativo para bajarlo.",
   opening: "Lo que ya había antes de empezar a registrar.",
 };
+const CURRENCY_NAMES = { ARS: "Pesos", USD: "Dólares" };
 const METHODS = { cash: "Efectivo", transfer: "Transferencia" };
 
 const formData = (form) => Object.fromEntries(new FormData(form));
@@ -20,10 +21,10 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
   const kindOf = (id) => accounts.find((a) => a.id === +id)?.kind ?? "loan";
   const start = item ?? { kind, currency, date: today(), note: "", category: "" };
 
-  const amount = h("input", {
+  const amount = numeric(h("input", {
     name: "amount", inputmode: "decimal", autocomplete: "off", required: true, placeholder: "0,00", class: "amount",
     value: item ? editable(item.kind === "adjust" || item.kind === "opening" ? item.amount : Math.abs(item.amount)) : "",
-  });
+  }), "amount");
   const preview = h("output", { class: "preview" });
   const kinds = h("div", {});
   const rareKinds = h("div", {});
@@ -33,9 +34,8 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
 
   const form = h("form", { novalidate: true, class: "form" },
     kinds,
-    h("div", { class: "row" },
-      field(["Importe", preview], amount),
-      choice("Moneda", "currency", [["ARS", "Pesos"], ["USD", "Dólares"]], start.currency)),
+    // La moneda es la de la solapa abierta.
+    field([`Importe en ${CURRENCY_NAMES[start.currency].toLowerCase()}`, preview], amount),
     field("Detalle", h("input", { name: "note", maxlength: 200, value: start.note ?? "", placeholder: "Para qué fue", autocomplete: "off" })),
     h("div", { class: "row" },
       field("Fecha", h("input", { name: "date", type: "date", max: today(), required: true, value: start.date })),
@@ -65,7 +65,7 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
     const data = formData(form);
     kindHint.textContent = KIND_HINTS[data.kind] ?? "";
     try {
-      preview.textContent = data.amount.trim() ? money(core.ask("parse_amount", { text: data.amount }).amount, data.currency) : "";
+      preview.textContent = data.amount.trim() ? money(core.ask("parse_amount", { text: data.amount }).amount, start.currency) : "";
     } catch {
       preview.textContent = ""; // El error se muestra al guardar, no mientras se escribe.
     }
@@ -81,7 +81,7 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
     event.preventDefault();
     const data = formData(form);
     const input = {
-      date: data.date, currency: data.currency, kind: data.kind, amount: data.amount, approx: data.approx === "on",
+      date: data.date, currency: start.currency, kind: data.kind, amount: data.amount, approx: data.approx === "on",
       method: data.method || null, category: data.category, note: data.note,
     };
     try {
@@ -90,7 +90,7 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
     } catch (error) {
       return showProblem(form, error);
     }
-    show(+data.account, data.currency);
+    show(+data.account, start.currency);
     dialog.close();
     if (!item) toast("Movimiento guardado.", { label: "Deshacer", run: undo });
   });
@@ -155,7 +155,7 @@ function ratesDialog() {
 
   const month = h("select", { name: "month" }, MONTHS.map((name, i) => h("option", { value: i + 1, selected: i + 1 === last[1] }, capital(name))));
   const year = h("select", { name: "year" }, years.map((n) => h("option", { value: n, selected: n === last[0] }, n)));
-  const value = h("input", { name: "value", inputmode: "decimal", autocomplete: "off", placeholder: "2,2" });
+  const value = numeric(h("input", { name: "value", inputmode: "decimal", autocomplete: "off", placeholder: "2,2" }), "percent");
   const list = h("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": "Índices cargados" });
   const refresh = h("button", { type: "button", onclick: async () => {
     refresh.disabled = true;

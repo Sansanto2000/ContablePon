@@ -125,6 +125,37 @@ function question(title, text, choices) {
   return closed;
 }
 
+const NUMBER = {
+  // En un importe, la coma es decimal y el punto separa miles: `1.500` vale, pero `1500.555` no puede serlo.
+  amount: { shape: /^-?[\d.]*,?\d*$/, extraDecimal: /,\d{3}|^-?\d{4,}\.\d{3}$/ },
+  percent: { shape: /^-?\d*[.,]?\d*$/, extraDecimal: /[.,]\d{3}/ },
+};
+
+/**
+ * Ignora lo que no es un número y la tecla que agregaría un tercer decimal.
+ * Un pegado con decimales de más queda a la vista, y el núcleo lo rechaza: recortarlo cambiaría el importe sin avisar.
+ */
+function numeric(input, kind) {
+  const { shape, extraDecimal } = NUMBER[kind];
+  let before;
+  const remember = () => { before = [input.value, input.selectionStart, input.selectionEnd]; };
+  remember();
+  input.addEventListener("beforeinput", remember);
+  input.addEventListener("input", ({ inputType, data }) => {
+    if (!inputType?.startsWith("insert")) return remember();
+    const typed = inputType === "insertCompositionText" || (inputType === "insertText" && data?.length === 1);
+    if (!typed) {
+      const clean = input.value.replace(/US\$|[$%\s]/gi, "").replace("−", "-"); // Pegado: «US$ 1.500,50».
+      if (clean !== input.value) input.value = clean;
+    }
+    if (shape.test(input.value) && !(typed && extraDecimal.test(input.value))) return remember();
+    const [value, start, end] = before;
+    input.value = value;
+    input.setSelectionRange(start, end);
+  });
+  return input;
+}
+
 /** Muestra el error del núcleo junto al campo que lo causó. */
 function showProblem(form, error) {
   clearProblems(form);

@@ -201,6 +201,41 @@ fn opens_files_from_before_the_rename() {
 }
 
 #[test]
+fn an_account_is_settled_only_if_both_currencies_are() {
+    let mut app = app();
+    add(&mut app, "2026-06-01", "loan", "100");
+    add(&mut app, "2026-06-02", "repayment", "100");
+    assert_eq!(view(&mut app, 1)["accounts"][0]["archived"], true);
+    let input = json!({ "date": "2026-06-01", "currency": "USD", "kind": "loan", "amount": "5" });
+    edit(&mut app, json!({ "do": "add_move", "account": 1, "input": input }));
+    let account = view(&mut app, 1)["accounts"][0].clone();
+    assert_eq!((&account["ars"], &account["usd"], &account["archived"]), (&json!(0), &json!(500), &json!(false)));
+}
+
+#[test]
+fn short_histories_go_day_by_day() {
+    let mut app = app();
+    add(&mut app, "2026-05-30", "loan", "100");
+    add(&mut app, "2026-06-02", "repayment", "40");
+    let mut history = |today: &str| {
+        let out = app.respond(&json!({ "op": "view", "today": today, "account": 1 }).to_string());
+        let points = out["detail"]["ars"]["history"].as_array().unwrap().clone();
+        points
+            .iter()
+            .map(|p| (p["at"].as_str().unwrap().to_string(), p["balance"].as_i64().unwrap()))
+            .collect::<Vec<_>>()
+    };
+    let days = history("2026-06-03");
+    // El 1 de junio suma la inflación de mayo, 2,1 %.
+    let expected = [("05-30", 10_000), ("05-31", 10_000), ("06-01", 10_210), ("06-02", 6_210), ("06-03", 6_210)];
+    assert_eq!(days, expected.map(|(day, balance)| (format!("2026-{day}"), balance)));
+    assert_eq!(
+        history("2026-07-01").iter().map(|p| p.0.as_str()).collect::<Vec<_>>(),
+        ["2026-05", "2026-06", "2026-07"]
+    );
+}
+
+#[test]
 fn rejects_bad_input_and_says_where() {
     let mut app = app();
     for (day, kind, amount, field) in [
