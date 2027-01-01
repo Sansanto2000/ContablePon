@@ -94,17 +94,16 @@ class App {
     await this.click("Crear cuenta");
     await this.page.waitForSelector(`h1:text-is("${name}")`);
   }
-  async add(kind, amount, { note = "", date, currency } = {}) {
+  async add(kind, amount, { note = "", date } = {}) {
     await this.page.locator(".adders").getByRole("button", { name: kind }).click();
     await this.page.fill("[name=amount]", amount);
     await this.page.fill("[name=note]", note);
     if (date) await this.page.fill("[name=date]", date);
-    if (currency) await this.page.check(`[name=currency][value=${currency}]`);
     await this.page.click("dialog .primary");
     await this.page.waitForSelector("dialog", { state: "detached" });
   }
   async balance(currency = "ARS") {
-    return (await this.text(`[data-key=tile-${currency}] strong`)).replace(/\s/g, " ");
+    return (await this.text(`[data-balance=${currency}] strong`)).replace(/\s/g, " ");
   }
   file() {
     return this.page.evaluate(async () => (await (await showSaveFilePicker()).getFile()).text());
@@ -144,14 +143,22 @@ const tests = {
     assert.equal(await page.getByRole("button", { name: "Nueva cuenta" }).count(), 1);
     await app.add("Presté", "1.000", { note: "Compra", date: "2026-03-31" });
     // 1000 · 1,034 · 1,026 · 1,021
-    await page.waitForFunction(() => document.querySelector("[data-key=tile-ARS] strong").textContent.includes("1.083,16"));
+    await page.waitForFunction(() => document.querySelector("[data-balance=ARS] strong").textContent.includes("1.083,16"));
     await app.add("Me devolvieron", "83,16");
     assert.equal(await app.balance(), "$ 1.000,00");
-    await app.add("Presté", "50", { currency: "USD" });
+    // Los dólares se declaran. Recién ahí aparecen las solapas, y pesos sigue siendo la principal.
+    assert.equal(await page.getByRole("tab").count(), 0);
+    await page.click("[data-key=edit-account]");
+    await page.check("[name=dollars]");
+    await app.click("Guardar");
+    await page.waitForSelector("dialog", { state: "detached" });
+    assert.equal(await app.balance(), "$ 1.000,00");
+    await page.click("[data-key=tab-USD]");
+    await app.add("Presté", "50");
     assert.equal(await app.balance("USD"), "US$ 50,00");
-    assert.equal(await page.getAttribute("[data-key=tile-USD]", "aria-checked"), "true");
+    assert.equal(await page.getAttribute("[data-key=tab-USD]", "aria-selected"), "true");
 
-    await page.click("[data-key=tile-ARS]");
+    await page.click("[data-key=tab-ARS]");
     await page.click(".open:has-text('Compra')");
     assert.equal(await page.inputValue("[name=amount]"), "1000");
     await page.fill("[name=amount]", "2000");
@@ -160,7 +167,7 @@ const tests = {
     await page.click(".open:has-text('Compra')");
     await app.click("Borrar");
     assert.equal(await app.balance(), "$ 83,16");
-    assert.match(await app.text("[data-key=tile-ARS] span"), /Debés/);
+    assert.match(await app.text("[data-balance=ARS] span"), /Debés/);
     await page.locator("#toast").getByRole("button", { name: "Deshacer" }).click();
     assert.equal(await app.balance(), "$ 2.083,17");
     await page.keyboard.press("Control+y");
@@ -172,10 +179,11 @@ const tests = {
     await app.fresh();
     await app.account("Ana");
     await app.add("Presté", "100");
-    assert.equal(await page.locator("[data-key^=tile-]").count(), 1, "sin dólares no hay moneda que elegir");
+    assert.equal(await page.getByRole("tab").count(), 0, "sin dólares no hay moneda que elegir");
     assert.equal(await page.locator("#search").count(), 0);
     await page.keyboard.press("n");
     assert.equal(await page.isVisible("[name=category]"), false);
+    assert.equal(await page.locator("dialog [name=currency]").count(), 0, "la moneda la define la solapa");
     // El medio es opcional: elegir otro reemplaza, y repetir lo quita.
     await page.check("[name=method][value=cash]");
     await page.check("[name=method][value=transfer]");
@@ -419,7 +427,7 @@ const tests = {
     await app.menu("Abrir archivo");
     await app.click("Descartar y seguir");
     await (await choosing).setFiles({ name: "x.contablepon", mimeType: "application/json", buffer: fs.readFileSync(saved) });
-    await page.waitForFunction(() => document.querySelector("[data-key=tile-ARS] strong").textContent.includes("100,00"));
+    await page.waitForFunction(() => document.querySelector("[data-balance=ARS] strong").textContent.includes("100,00"));
   },
 
   async "dos pestañas"(app, context) {
@@ -467,7 +475,7 @@ const tests = {
       json: { data: [...OFFICIAL.data, ["2026-05-01", 0.03]] }, headers: { "access-control-allow-origin": "*" },
     }));
     await page.reload();
-    await page.waitForSelector("[data-key=tile-ARS]:has-text('1.056,78')");
+    await page.waitForSelector("[data-balance=ARS]:has-text('1.056,78')");
     await page.waitForTimeout(700);
     await app.saved();
     assert.match(await app.file(), /"2026-05": \{\s*"value": 300,\s*"source": "indec"/);
@@ -532,16 +540,16 @@ const tests = {
     const { page } = app;
     await app.sample();
     const active = () => page.evaluate(() => document.activeElement.dataset.key ?? document.activeElement.className);
-    await page.focus("[data-key=tile-ARS]");
+    await page.focus("[data-key=tab-ARS]");
     await page.keyboard.press("ArrowRight");
-    assert.equal(await active(), "tile-USD");
+    assert.equal(await active(), "tab-USD");
     await page.keyboard.press("d");
     await page.keyboard.type("10");
     assert.equal(await page.isChecked("[name=kind][value=repayment]"), true);
     await page.keyboard.press("Enter");
     await page.waitForSelector("dialog", { state: "detached" });
     assert.equal(await app.balance("USD"), "US$ 190,00");
-    assert.equal(await active(), "tile-USD", "el foco vuelve a donde estaba");
+    assert.equal(await active(), "tab-USD", "el foco vuelve a donde estaba");
     await page.focus(".moves .open");
     const first = await active();
     await page.keyboard.press("ArrowDown");

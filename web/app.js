@@ -70,7 +70,7 @@ function show(id, currency, { replace = false } = {}) {
   state.account = id;
   const account = state.view.accounts.find((a) => a.id === id);
   if (currency) state.currency = currency;
-  else if (other && account) state.currency = account.has_ars || !account.has_usd ? "ARS" : "USD";
+  else if (other && account) state.currency = account.has_ars || !account.has_usd ? "ARS" : "USD"; // En la que tiene movimientos.
   const hash = id == null ? "#" : `#cuenta-${id}`;
   if (location.hash !== hash && !(id == null && !location.hash)) history[replace ? "replaceState" : "pushState"](null, "", hash);
   render();
@@ -96,9 +96,7 @@ function render() {
       return show(first.id, undefined, { replace: true }); // Si agregara una entrada, «Atrás» volvería siempre acá.
     }
   }
-  // Una moneda sin movimientos no se muestra si la otra tiene.
-  const open = currentAccount();
-  if (open && open.has_ars !== open.has_usd) state.currency = open.has_ars ? "ARS" : "USD";
+  if (state.account != null && !currentAccount().dollars) state.currency = "ARS";
   $("#tools").hidden = false;
   const focused = document.activeElement;
   $("#undo").disabled = !state.view.canUndo;
@@ -184,29 +182,19 @@ function accountScreen() {
   const names = KINDS[account.kind];
   const add = (kind) => moveDialog({ account: account.id, currency: state.currency, kind });
 
-  const tile = (currency) => {
-    const cents = account[currency.toLowerCase()];
-    return h("button", {
-      class: "tile", role: "radio", "data-key": `tile-${currency}`, "aria-checked": String(currency === state.currency),
-      tabindex: currency === state.currency ? "0" : "-1", onclick: () => show(account.id, currency),
-    },
-    h("span", {}, currency === "ARS" ? "Pesos" : "Dólares", " · ", balanceWord(cents, account.kind)),
-    h("strong", {}, money(Math.abs(cents), currency)));
-  };
-  const tiles = h("div", { class: "tiles", role: "radiogroup", "aria-label": "Moneda", onkeydown: (event) => {
-    if (!event.key.startsWith("Arrow")) return;
+  const tab = (currency) => h("button", {
+    role: "tab", id: `tab-${currency}`, "data-key": `tab-${currency}`, "aria-selected": String(currency === state.currency), "aria-controls": "currency",
+    tabindex: currency === state.currency ? "0" : "-1", onclick: () => show(account.id, currency),
+  }, CURRENCY_NAMES[currency]);
+  // Sin dólares no hay nada que elegir.
+  const tabs = account.dollars && h("div", { class: "tabs", role: "tablist", "aria-label": "Moneda", onkeydown: (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
     const other = state.currency === "ARS" ? "USD" : "ARS";
     show(account.id, other);
-    $(`[data-key="tile-${other}"]`).focus();
-  } }, tile("ARS"), tile("USD"));
-
-  // Con una sola moneda no hay nada que elegir.
-  const single = () => {
-    const { currency } = state;
-    const cents = account[currency.toLowerCase()];
-    return h("p", { class: "single", "data-key": `tile-${currency}` }, h("span", {}, balanceWord(cents, account.kind)), h("strong", {}, money(Math.abs(cents), currency)));
-  };
+    $(`[data-key="tab-${other}"]`).focus();
+  } }, tab("ARS"), tab("USD"));
+  const { balance } = ledger;
 
   const stat = (label, cents) => h("div", {}, h("dt", {}, label), h("dd", {}, brief(cents, state.currency)));
   const { pending } = ledger;
@@ -228,22 +216,24 @@ function accountScreen() {
           account.note)),
       h("button", { class: "icon", title: "Editar cuenta", "aria-label": "Editar cuenta", "data-key": "edit-account", onclick: () => accountDialog(account) }, icon("edit")),
       h("button", { class: "icon", title: "Compartir", "aria-label": "Compartir", "data-key": "share", onclick: shareDialog }, icon("share"))),
-    account.has_ars && account.has_usd ? tiles : single(),
-    h("div", { class: "adders" },
-      h("button", { class: "primary", "data-key": "add-loan", onclick: () => add("loan") }, icon("out"), names.loan),
-      h("button", { class: "secondary", "data-key": "add-repayment", onclick: () => add("repayment") }, icon("in"), names.repayment)),
-    pending.length > 0 && h("p", { class: "notice" }, icon("alert"), pendingText(pending), " ",
-      h("button", { class: "link", onclick: ratesDialog }, "Ver índices")),
-    ledger.lines.length > 0
-      ? [
-        // Con un solo dato, repetiría el saldo.
-        (stats.length > 1 || charted) && h("section", { class: "panel" }, h("h2", { class: "sr" }, "Resumen"),
-          stats.length > 1 && h("dl", { class: "stats" }, stats),
-          charted && balanceChart(ledger.history, state.currency, `Evolución del saldo de ${account.name}`)),
-        movesPanel(account, ledger),
-      ]
-      : h("p", { class: "empty" }, `Todavía no hay movimientos en ${state.currency === "ARS" ? "pesos" : "dólares"}.`),
-  ].flat().filter(Boolean);
+    tabs,
+    h("div", tabs ? { id: "currency", role: "tabpanel", "aria-labelledby": `tab-${state.currency}` } : {},
+      h("p", { class: "single", "data-balance": state.currency }, h("span", {}, balanceWord(balance, account.kind)), h("strong", {}, money(Math.abs(balance), state.currency))),
+      h("div", { class: "adders" },
+        h("button", { class: "primary", "data-key": "add-loan", onclick: () => add("loan") }, icon("out"), names.loan),
+        h("button", { class: "secondary", "data-key": "add-repayment", onclick: () => add("repayment") }, icon("in"), names.repayment)),
+      pending.length > 0 && h("p", { class: "notice" }, icon("alert"), pendingText(pending), " ",
+        h("button", { class: "link", onclick: ratesDialog }, "Ver índices")),
+      ledger.lines.length > 0
+        ? [
+          // Con un solo dato, repetiría el saldo.
+          (stats.length > 1 || charted) && h("section", { class: "panel" }, h("h2", { class: "sr" }, "Resumen"),
+            stats.length > 1 && h("dl", { class: "stats" }, stats),
+            charted && balanceChart(ledger.history, state.currency, `Evolución del saldo de ${account.name}`)),
+          movesPanel(account, ledger),
+        ]
+        : h("p", { class: "empty" }, `Todavía no hay movimientos en ${CURRENCY_NAMES[state.currency].toLowerCase()}.`)),
+  ].filter(Boolean);
 }
 
 function pendingText(pending) {

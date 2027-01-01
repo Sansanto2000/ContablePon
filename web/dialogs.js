@@ -10,6 +10,7 @@ const KIND_HINTS = {
   adjust: "Corrige el saldo. Usá un importe negativo para bajarlo.",
   opening: "Lo que ya había antes de empezar a registrar.",
 };
+const CURRENCY_NAMES = { ARS: "Pesos", USD: "Dólares" };
 const METHODS = { cash: "Efectivo", transfer: "Transferencia" };
 
 const formData = (form) => Object.fromEntries(new FormData(form));
@@ -33,9 +34,8 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
 
   const form = h("form", { novalidate: true, class: "form" },
     kinds,
-    h("div", { class: "row" },
-      field(["Importe", preview], amount),
-      choice("Moneda", "currency", [["ARS", "Pesos"], ["USD", "Dólares"]], start.currency)),
+    // La moneda es la de la solapa abierta.
+    field([`Importe en ${CURRENCY_NAMES[start.currency].toLowerCase()}`, preview], amount),
     field("Detalle", h("input", { name: "note", maxlength: 200, value: start.note ?? "", placeholder: "Para qué fue", autocomplete: "off" })),
     h("div", { class: "row" },
       field("Fecha", h("input", { name: "date", type: "date", max: today(), required: true, value: start.date })),
@@ -65,7 +65,7 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
     const data = formData(form);
     kindHint.textContent = KIND_HINTS[data.kind] ?? "";
     try {
-      preview.textContent = data.amount.trim() ? money(core.ask("parse_amount", { text: data.amount }).amount, data.currency) : "";
+      preview.textContent = data.amount.trim() ? money(core.ask("parse_amount", { text: data.amount }).amount, start.currency) : "";
     } catch {
       preview.textContent = ""; // El error se muestra al guardar, no mientras se escribe.
     }
@@ -81,7 +81,7 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
     event.preventDefault();
     const data = formData(form);
     const input = {
-      date: data.date, currency: data.currency, kind: data.kind, amount: data.amount, approx: data.approx === "on",
+      date: data.date, currency: start.currency, kind: data.kind, amount: data.amount, approx: data.approx === "on",
       method: data.method || null, category: data.category, note: data.note,
     };
     try {
@@ -90,7 +90,7 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
     } catch (error) {
       return showProblem(form, error);
     }
-    show(+data.account, data.currency);
+    show(+data.account, start.currency);
     dialog.close();
     if (!item) toast("Movimiento guardado.", { label: "Deshacer", run: undo });
   });
@@ -106,10 +106,12 @@ const NEW_ACCOUNT = { loan: "Nueva cuenta", own: "Nuevo fondo propio" };
 function accountDialog(account, fixed) {
   const kind = fixed ?? account?.kind ?? "loan";
   const hint = h("p", { class: "hint own", role: "status" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben ni se ajusta por inflación.");
+  const dollars = h("input", { type: "checkbox", name: "dollars", checked: account?.dollars, disabled: account?.has_usd });
   const form = h("form", { novalidate: true, class: "form" },
     field("Nombre", h("input", { name: "name", maxlength: 60, required: true, value: account?.name ?? "", autocomplete: "off", placeholder: fixed === "own" ? "Ahorros, vacaciones…" : "Una persona o un proyecto" })),
     fixed && h("input", { type: "hidden", name: "kind", value: fixed }),
     fixed === "own" && hint,
+    h("label", { class: "check" }, dollars, "También en dólares", account?.has_usd && h("span", { class: "hint" }, "Ya tiene movimientos")),
     more("Más opciones", Boolean(account),
       !fixed && [choice("Qué es", "kind", [["loan", "Terceros", "person"], ["own", "Fondo propio", "savings"]], kind), hint],
       field("Nota", h("input", { name: "note", maxlength: 200, value: account?.note ?? "", autocomplete: "off" }))),
@@ -121,7 +123,7 @@ function accountDialog(account, fixed) {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = formData(form);
-    const input = { name: data.name, kind: data.kind, note: data.note };
+    const input = { name: data.name, kind: data.kind, dollars: dollars.checked, note: data.note };
     try {
       clearProblems(form);
       const { id } = account ? apply({ do: "update_account", id: account.id, input })

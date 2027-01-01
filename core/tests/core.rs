@@ -201,6 +201,20 @@ fn opens_files_from_before_the_rename() {
 }
 
 #[test]
+fn dollars_are_declared_or_deduced_from_the_moves() {
+    let mut app = app();
+    let dollars = |app: &mut App| view(app, 1)["accounts"][0]["dollars"].clone();
+    assert_eq!(dollars(&mut app), false);
+    edit(&mut app, json!({ "do": "update_account", "id": 1, "input": { "name": "Ana", "dollars": true } }));
+    assert_eq!(dollars(&mut app), true);
+    edit(&mut app, json!({ "do": "update_account", "id": 1, "input": { "name": "Ana" } }));
+    assert_eq!(dollars(&mut app), false);
+    let input = json!({ "date": "2026-06-01", "currency": "USD", "kind": "loan", "amount": "5" });
+    edit(&mut app, json!({ "do": "add_move", "account": 1, "input": input }));
+    assert_eq!(dollars(&mut app), true);
+}
+
+#[test]
 fn rejects_bad_input_and_says_where() {
     let mut app = app();
     for (day, kind, amount, field) in [

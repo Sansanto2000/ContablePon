@@ -18,7 +18,7 @@ Los archivos `.contablepon`, de cuando la app se llamaba ContablePon, se abren i
 
 ## Qué hace
 
-- Cuentas por persona o proyecto, cada una con pesos y dólares. También fondos propios, que no suman en lo que te deben.
+- Cuentas por persona o proyecto, en pesos. Si declarás que también usa dólares, cada moneda tiene su solapa. También fondos propios, que no suman en lo que te deben.
 - Las cuentas saldadas se archivan solas y vuelven al cargarles un movimiento.
 - Préstamos, devoluciones y ajustes, con medio de pago y categoría opcionales. Todo se puede editar y deshacer.
 - Inflación automática y evolución del saldo.
