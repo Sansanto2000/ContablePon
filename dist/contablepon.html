@@ -97,6 +97,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 .total strong { font-size: 1.125rem; line-height: 1.3; }
 .total:first-child strong { font-size: 1.6rem; letter-spacing: -.02em; }
 .total:first-child strong + strong { font-size: 1.125rem; letter-spacing: 0; }
+.side-head { display: flex; align-items: center; justify-content: space-between; margin-right: -10px; }
+#side .side-head h2 { padding: 0; }
 #side h2 { display: flex; justify-content: space-between; gap: 12px; font-size: .875rem; color: var(--muted); font-weight: 500; padding: 0 0 6px; }
 .accounts { list-style: none; display: grid; gap: 2px; }
 .accounts a { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; margin: 0 -12px; min-height: 52px; align-items: center; border-radius: 12px; color: inherit; text-decoration: none; }
@@ -104,7 +106,6 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 .accounts a[aria-current] { background: var(--soft); }
 .accounts .name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .sums { display: grid; text-align: right; white-space: nowrap; }
-.add-account { border-style: dashed; background: transparent; flex: none; }
 
 /* Cuenta */
 .head { display: flex; align-items: flex-start; gap: 4px; margin-bottom: 16px; }
@@ -176,10 +177,13 @@ th { text-align: left; font-weight: 500; }
 .line:has(.open):hover { background: var(--hover); }
 
 /* Bienvenida */
-.welcome { max-width: 440px !important; margin: 10vh auto 0; display: grid; gap: 16px; padding: 0 8px; }
+#main:has(> .welcome) { display: grid; padding-inline: 16px; }
+.welcome { width: 100%; max-width: 440px !important; margin: auto; display: grid; gap: 16px; text-align: center; }
 .welcome h1 { font-size: 2rem; }
 .welcome p { color: var(--muted); }
-.welcome .notice { color: var(--ink); }
+.welcome .notice { color: var(--ink); text-align: left; }
+/* Sin cuentas no hay nada que guardar. */
+body[data-screen="empty"] #save-state { visibility: hidden; }
 .stack { display: grid; gap: 10px; margin-top: 8px; }
 .stack button { min-height: 50px; }
 .stack .link, .others .link { min-height: 44px; }
@@ -240,7 +244,6 @@ pre { margin: 0; padding: 14px; background: var(--bg); border-radius: 12px; font
 @media (max-width: 899px) {
   #layout { grid-template-columns: minmax(0, 1fr); }
   body[data-screen="list"] #main, body[data-screen="account"] #side { display: none; }
-  body[data-screen="list"]:has(#side:not([hidden]) .accounts:empty) #main { display: block; }
   .back { display: inline-flex; }
   #side { padding: 4px 20px 40px; }
   #main { padding: 4px 16px 60px; }
@@ -308,7 +311,6 @@ pre { margin: 0; padding: 14px; background: var(--bg); border-radius: 12px; font
   <button data-menu="open">Abrir archivo…</button>
   <button data-menu="new">Empezar de cero…</button>
   <hr>
-  <button data-menu="import">Importar una planilla…</button>
   <button data-menu="csv">Exportar todo a CSV</button>
   <hr>
   <button data-menu="rates">Inflación mensual</button>
@@ -1357,11 +1359,11 @@ function render() {
   $("#redo").disabled = !state.view.canRedo;
   // Se ocultan cuando no sirven: el foco no puede quedar en un botón que ya no está.
   if (focused?.disabled) $("#menu-open").focus();
-  document.body.dataset.screen = state.account == null ? "list" : "account";
+  document.body.dataset.screen = !accounts.length ? "empty" : state.account == null ? "list" : "account";
   document.title = state.account == null ? "ContablePon" : `${currentAccount().name} · ContablePon`;
-  $("#side").hidden = false;
+  $("#side").hidden = !accounts.length;
   keepFocus(() => {
-    $("#side").replaceChildren(...sidebar());
+    $("#side").replaceChildren(...(accounts.length ? sidebar() : []));
     $("#main").replaceChildren(...(state.account == null ? emptyMain() : accountScreen()));
   });
 }
@@ -1396,28 +1398,30 @@ function sidebar() {
     h("section", { class: "totals", "aria-label": "Totales" },
       total("Te deben", totals.owed_ars, totals.owed_usd) || h("div", { class: "total" }, h("span", {}, "Te deben"), h("strong", {}, brief(0, "ARS"))),
       total("Debés", totals.owe_ars, totals.owe_usd)),
-    loans.length > 0 ? accountGroup("", loans) : "",
+    h("section", {},
+      h("div", { class: "side-head" }, h("h2", {}, "Cuentas"),
+        h("button", { class: "icon add-account", title: "Nueva cuenta", "aria-label": "Nueva cuenta", "data-key": "add-account", onclick: () => accountDialog() }, icon("plus"))),
+      loans.length > 0 && accountList(loans)),
     own.length > 0 ? accountGroup("Fondos propios", own, own.length > 1 && [totals.own_ars, totals.own_usd]) : "",
-    h("button", { class: "add-account", "data-key": "add-account", onclick: () => accountDialog() }, icon("plus"), "Nueva cuenta"),
     archived.length > 0 ? h("details", { open: archived.some((a) => a.id === state.account) },
-      h("summary", {}, `Archivadas (${archived.length})`), accountGroup("", archived)) : "",
+      h("summary", {}, `Archivadas (${archived.length})`), accountList(archived)) : "",
   ];
 }
 
 function accountGroup(title, list, sums) {
   const total = sums && [[sums[0], "ARS"], [sums[1], "USD"]].filter(([cents]) => cents).map(([cents, currency]) => brief(cents, currency)).join(" · ");
-  return h("section", {}, title && h("h2", {}, title, total && h("span", {}, total)), h("ul", { class: "accounts" }, list.map((account) => {
-    return h("li", {}, h("a", {
-      href: `#cuenta-${account.id}`, "data-key": `account-${account.id}`,
-      "aria-current": account.id === state.account && "page",
-      onclick: (event) => { event.preventDefault(); show(account.id); $("#main").focus({ preventScroll: true }); $("#main").scrollTop = 0; },
-    },
-    h("span", { class: "name" }, account.name),
-    h("span", { class: "sums" },
-      (account.has_ars || !account.has_usd) && h("span", {}, brief(account.ars, "ARS")),
-      account.has_usd && h("span", {}, brief(account.usd, "USD")))));
-  })));
+  return h("section", {}, h("h2", {}, title, total && h("span", {}, total)), accountList(list));
 }
+
+const accountList = (list) => h("ul", { class: "accounts" }, list.map((account) => h("li", {}, h("a", {
+  href: `#cuenta-${account.id}`, "data-key": `account-${account.id}`,
+  "aria-current": account.id === state.account && "page",
+  onclick: (event) => { event.preventDefault(); show(account.id); $("#main").focus({ preventScroll: true }); $("#main").scrollTop = 0; },
+},
+h("span", { class: "name" }, account.name),
+h("span", { class: "sums" },
+  (account.has_ars || !account.has_usd) && h("span", {}, brief(account.ars, "ARS")),
+  account.has_usd && h("span", {}, brief(account.usd, "USD")))))));
 
 const emptyMain = () => [h("div", { class: "welcome" },
   h("h1", {}, "Creá tu primera cuenta"),

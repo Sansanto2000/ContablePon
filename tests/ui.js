@@ -118,7 +118,15 @@ const tests = {
   async "cargar, editar, borrar y deshacer"(app) {
     const { page } = app;
     await app.fresh();
+    await page.keyboard.press("Escape");
+    // Sin cuentas: una sola forma de crear la primera, y nada más alrededor.
+    assert.equal(await page.getByRole("button", { name: "Nueva cuenta" }).count(), 1);
+    assert.equal(await page.locator("#side").isVisible(), false);
+    assert.equal(await page.locator("#save-state").isVisible(), false);
+    await app.click("Nueva cuenta");
     await app.account("Ana");
+    assert.equal(await page.getByRole("button", { name: "Nueva cuenta" }).count(), 1);
+    assert.equal(await page.getByText("Importar una planilla").count(), 0);
     await app.add("Presté", "1.000", { note: "Compra", date: "2026-03-31" });
     // 1000 · 1,034 · 1,026 · 1,021
     await page.waitForFunction(() => document.querySelector("[data-key=tile-ARS] strong").textContent.includes("1.083,16"));

@@ -105,11 +105,11 @@ function render() {
   $("#redo").disabled = !state.view.canRedo;
   // Se ocultan cuando no sirven: el foco no puede quedar en un botón que ya no está.
   if (focused?.disabled) $("#menu-open").focus();
-  document.body.dataset.screen = state.account == null ? "list" : "account";
+  document.body.dataset.screen = !accounts.length ? "empty" : state.account == null ? "list" : "account";
   document.title = state.account == null ? "ContablePon" : `${currentAccount().name} · ContablePon`;
-  $("#side").hidden = false;
+  $("#side").hidden = !accounts.length;
   keepFocus(() => {
-    $("#side").replaceChildren(...sidebar());
+    $("#side").replaceChildren(...(accounts.length ? sidebar() : []));
     $("#main").replaceChildren(...(state.account == null ? emptyMain() : accountScreen()));
   });
 }
@@ -144,28 +144,30 @@ function sidebar() {
     h("section", { class: "totals", "aria-label": "Totales" },
       total("Te deben", totals.owed_ars, totals.owed_usd) || h("div", { class: "total" }, h("span", {}, "Te deben"), h("strong", {}, brief(0, "ARS"))),
       total("Debés", totals.owe_ars, totals.owe_usd)),
-    loans.length > 0 ? accountGroup("", loans) : "",
+    h("section", {},
+      h("div", { class: "side-head" }, h("h2", {}, "Cuentas"),
+        h("button", { class: "icon add-account", title: "Nueva cuenta", "aria-label": "Nueva cuenta", "data-key": "add-account", onclick: () => accountDialog() }, icon("plus"))),
+      loans.length > 0 && accountList(loans)),
     own.length > 0 ? accountGroup("Fondos propios", own, own.length > 1 && [totals.own_ars, totals.own_usd]) : "",
-    h("button", { class: "add-account", "data-key": "add-account", onclick: () => accountDialog() }, icon("plus"), "Nueva cuenta"),
     archived.length > 0 ? h("details", { open: archived.some((a) => a.id === state.account) },
-      h("summary", {}, `Archivadas (${archived.length})`), accountGroup("", archived)) : "",
+      h("summary", {}, `Archivadas (${archived.length})`), accountList(archived)) : "",
   ];
 }
 
 function accountGroup(title, list, sums) {
   const total = sums && [[sums[0], "ARS"], [sums[1], "USD"]].filter(([cents]) => cents).map(([cents, currency]) => brief(cents, currency)).join(" · ");
-  return h("section", {}, title && h("h2", {}, title, total && h("span", {}, total)), h("ul", { class: "accounts" }, list.map((account) => {
-    return h("li", {}, h("a", {
-      href: `#cuenta-${account.id}`, "data-key": `account-${account.id}`,
-      "aria-current": account.id === state.account && "page",
-      onclick: (event) => { event.preventDefault(); show(account.id); $("#main").focus({ preventScroll: true }); $("#main").scrollTop = 0; },
-    },
-    h("span", { class: "name" }, account.name),
-    h("span", { class: "sums" },
-      (account.has_ars || !account.has_usd) && h("span", {}, brief(account.ars, "ARS")),
-      account.has_usd && h("span", {}, brief(account.usd, "USD")))));
-  })));
+  return h("section", {}, h("h2", {}, title, total && h("span", {}, total)), accountList(list));
 }
+
+const accountList = (list) => h("ul", { class: "accounts" }, list.map((account) => h("li", {}, h("a", {
+  href: `#cuenta-${account.id}`, "data-key": `account-${account.id}`,
+  "aria-current": account.id === state.account && "page",
+  onclick: (event) => { event.preventDefault(); show(account.id); $("#main").focus({ preventScroll: true }); $("#main").scrollTop = 0; },
+},
+h("span", { class: "name" }, account.name),
+h("span", { class: "sums" },
+  (account.has_ars || !account.has_usd) && h("span", {}, brief(account.ars, "ARS")),
+  account.has_usd && h("span", {}, brief(account.usd, "USD")))))));
 
 const emptyMain = () => [h("div", { class: "welcome" },
   h("h1", {}, "Creá tu primera cuenta"),
