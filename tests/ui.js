@@ -129,7 +129,10 @@ const tests = {
     assert.equal(await page.getByRole("button", { name: "Nueva cuenta" }).count(), 1);
     assert.equal(await page.locator("#side").isVisible(), false);
     assert.equal(await page.locator("#save-state").isVisible(), false);
+    assert.equal(await page.locator("#tools").isVisible(), false, "cerrar el formulario no empieza nada");
     await app.click("Nueva cuenta");
+    await app.click("Crear cuenta");
+    assert.match(await app.text(".problem"), /nombre/);
     await page.click("dialog .more summary");
     const hint = page.getByText("Un fondo propio, como tus ahorros");
     assert.equal(await hint.isVisible(), false);
@@ -247,11 +250,12 @@ const tests = {
     await app.menu("Volver al inicio");
     await page.waitForSelector("main >> text=Abrir mi archivo");
     await app.fresh();
-    await page.waitForSelector("dialog:has-text('Nueva cuenta')");
-    await page.keyboard.press("Escape");
-    await page.waitForSelector("h1:text-is('Creá tu primera cuenta')");
+    await app.account("Beto");
     assert.equal(JSON.parse(await app.file()).accounts[0].moves.length, 3);
-    await app.menu("Abrir archivo");
+    await app.menu("Volver al inicio");
+    await app.click("Descartar y seguir");
+    await page.waitForSelector("main >> text=Abrir mi archivo");
+    await app.click("Abrir mi archivo");
     await app.saved();
     assert.equal(await app.balance(), "$ 700,00");
   },
@@ -290,19 +294,19 @@ const tests = {
   async "volver al inicio"(app) {
     const { page } = app;
     const start = () => page.waitForSelector("main >> text=Abrir mi archivo");
-    // Sin cuentas, con el botón o con «Atrás», aunque haya un diálogo abierto.
-    await app.fresh();
-    await page.keyboard.press("Escape");
-    await app.click("Volver");
-    await start();
-    await app.fresh();
-    await page.goBack();
-    await start();
-    await page.waitForSelector("dialog", { state: "detached" });
-
-    // Con datos solo en el navegador, avisa antes.
+    // Borrar la última cuenta muestra lo mismo, y se puede deshacer.
     await app.fresh();
     await app.account("Ana");
+    await page.click("[data-key=edit-account]");
+    await app.click("Borrar");
+    await page.waitForSelector("dialog:has-text('¿Borrar')");
+    await app.click("Borrar");
+    await start();
+    assert.equal(await page.isVisible("#side"), false);
+    await page.keyboard.press("Control+z");
+    await page.waitForSelector("h1:text-is('Ana')");
+
+    // Con datos solo en el navegador, avisa antes.
     await app.menu("Volver al inicio");
     await app.click("Cancelar");
     assert.equal(await app.text("main h1"), "Ana");

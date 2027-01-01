@@ -120,7 +120,8 @@ function accountDialog(account) {
     const input = { name: data.name, kind: data.kind, note: data.note, archived: account?.archived ?? false };
     try {
       clearProblems(form);
-      const { id } = apply(account ? { do: "update_account", id: account.id, input } : { do: "add_account", input });
+      const { id } = account ? apply({ do: "update_account", id: account.id, input })
+        : state.view ? apply({ do: "add_account", input }) : startWith(input);
       dialog.close();
       show(id ?? account.id);
     } catch (error) {

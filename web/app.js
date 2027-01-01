@@ -77,7 +77,6 @@ function show(id, currency, { replace = false } = {}) {
 }
 function showFromHash() {
   if (!state.view) return;
-  if (!state.view.accounts.length) return actions.home();
   const id = +location.hash.match(/^#cuenta-(\d+)$/)?.[1];
   show(state.view.accounts.some((a) => a.id === id) ? id : null);
 }
@@ -111,7 +110,7 @@ function render() {
   $("#side").hidden = !accounts.length;
   keepFocus(() => {
     $("#side").replaceChildren(...(accounts.length ? sidebar() : []));
-    $("#main").replaceChildren(...(state.account == null ? emptyMain() : accountScreen()));
+    $("#main").replaceChildren(...(state.account == null ? [startScreen()] : accountScreen()));
   });
 }
 
@@ -147,7 +146,7 @@ function sidebar() {
       total("Debés", totals.owe_ars, totals.owe_usd)),
     h("section", {},
       h("div", { class: "side-head" }, h("h2", {}, "Cuentas"),
-        h("button", { class: "icon add-account", title: "Nueva cuenta", "aria-label": "Nueva cuenta", "data-key": "add-account", onclick: () => accountDialog() }, icon("plus"))),
+        h("button", { class: "icon add-account", title: "Nueva cuenta", "aria-label": "Nueva cuenta", "data-key": "add-account", onclick: actions.add }, icon("plus"))),
       loans.length > 0 && accountList(loans)),
     own.length > 0 ? accountGroup("Fondos propios", own, own.length > 1 && [totals.own_ars, totals.own_usd]) : "",
     archived.length > 0 ? h("details", { open: archived.some((a) => a.id === state.account) },
@@ -170,12 +169,13 @@ h("span", { class: "sums" },
   (account.has_ars || !account.has_usd) && h("span", {}, brief(account.ars, "ARS")),
   account.has_usd && h("span", {}, brief(account.usd, "USD")))))));
 
-const emptyMain = () => [h("div", { class: "welcome" },
-  h("h1", {}, "Creá tu primera cuenta"),
-  h("p", {}, "Una cuenta es una persona o un proyecto. Después le cargás lo que prestaste y lo que te devolvieron."),
-  h("div", { class: "stack" },
-    h("button", { class: "primary", onclick: () => accountDialog() }, "Nueva cuenta"),
-    h("button", { class: "link", onclick: actions.home }, "Volver")))];
+/** Sin cuentas, con o sin un archivo abierto, se ve lo mismo. `before` va arriba de las opciones. */
+const startScreen = (notice, ...before) => h("div", { class: "welcome" },
+  h("h1", { class: "sr" }, "ContablePon"),
+  notice && h("p", { class: "notice" }, icon("alert"), notice),
+  h("div", { class: "stack" }, before,
+    h("button", { class: !before.length && "primary", onclick: actions.add }, "Nueva cuenta"),
+    h("button", { onclick: actions.open }, icon("folder"), "Abrir mi archivo")));
 
 function accountScreen() {
   const account = currentAccount();
@@ -357,14 +357,14 @@ async function attempt(task) {
   }
 }
 
-async function begin() {
-  await storage.settle();
-  if (!state.view) history.pushState(null, ""); // «Atrás» vuelve al inicio.
+/** Empieza un libro nuevo con esa cuenta. Si el núcleo la rechaza, no toca nada más. */
+function startWith(input) {
   core.ask("new");
-  Object.assign(state, { account: null, currency: "ARS" });
+  const reply = core.ask("edit", { today: today(), command: { do: "add_account", input } });
+  state.currency = "ARS";
   render();
-  await storage.fresh();
-  updateRates();
+  storage.fresh().then(() => updateRates());
+  return reply;
 }
 
 /** Pregunta solo si hay datos que no están en ningún archivo. */
@@ -380,16 +380,13 @@ const actions = {
     if (await canDiscard()) await storage.open();
     if (state.view) updateRates();
   }),
-  new: () => attempt(async () => {
-    if (!await canDiscard()) return;
-    await begin();
-    accountDialog();
+  add: () => attempt(async () => {
+    if (state.view || await canDiscard()) accountDialog();
   }),
   /** Cierra los datos y vuelve a la pantalla de inicio. */
   home: () => attempt(async () => {
     if (!await canDiscard()) return;
     await storage.close();
-    document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
     hideToast();
     Object.assign(state, { view: null, account: null, query: "" });
     history.replaceState(null, "", "#");
@@ -434,13 +431,7 @@ function welcome(found = {}) {
   if (found.kind === "failed" && found.draft) {
     main("Recuperar la última copia", async () => { await storage.recover(); updateRates(); });
   }
-  const first = !stack.length;
-  $("#main").replaceChildren(h("div", { class: "welcome" },
-    h("h1", { class: "sr" }, "ContablePon"),
-    found.kind === "failed" && h("p", { class: "notice" }, icon("alert"), `No pude abrir ${found.name}. ${found.message}`),
-    h("div", { class: "stack" }, stack,
-      h("button", { class: first && "primary", onclick: actions.new }, "Nueva cuenta"),
-      h("button", { onclick: actions.open }, icon("folder"), "Abrir mi archivo"))));
+  $("#main").replaceChildren(startScreen(found.kind === "failed" && `No pude abrir ${found.name}. ${found.message}`, ...stack));
 }
 
 // ---- Teclado ----
@@ -502,7 +493,7 @@ async function start() {
   await core.start();
   const found = await storage.start({ onState: paintSaveState, onReplace: replaceBook });
   if (found.kind !== "ready") return welcome(found);
-  if (state.view.accounts.length) showFromHash();
+  showFromHash();
   updateRates();
 }
 
