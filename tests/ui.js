@@ -146,14 +146,8 @@ const tests = {
     await page.waitForFunction(() => document.querySelector("[data-balance=ARS] strong").textContent.includes("1.083,16"));
     await app.add("Me devolvieron", "83,16");
     assert.equal(await app.balance(), "$ 1.000,00");
-    // Los dólares se declaran. Recién ahí aparecen las solapas, y pesos sigue siendo la principal.
-    assert.equal(await page.getByRole("tab").count(), 0);
-    await page.click("[data-key=edit-account]");
-    await page.check("[name=dollars]");
-    await app.click("Guardar");
-    await page.waitForSelector("dialog", { state: "detached" });
-    assert.equal(await app.balance(), "$ 1.000,00");
     await page.click("[data-key=tab-USD]");
+    assert.equal(await app.balance("USD"), "US$ 0,00");
     await app.add("Presté", "50");
     assert.equal(await app.balance("USD"), "US$ 50,00");
     assert.equal(await page.getAttribute("[data-key=tab-USD]", "aria-selected"), "true");
@@ -179,7 +173,7 @@ const tests = {
     await app.fresh();
     await app.account("Ana");
     await app.add("Presté", "100");
-    assert.equal(await page.getByRole("tab").count(), 0, "sin dólares no hay moneda que elegir");
+    assert.equal(await page.getAttribute("[data-key=tab-ARS]", "aria-selected"), "true", "empieza en pesos");
     assert.equal(await page.locator("#search").count(), 0);
     await page.keyboard.press("n");
     assert.equal(await page.isVisible("[name=category]"), false);

@@ -74,9 +74,6 @@ pub struct Account {
     pub name: String,
     #[serde(default)]
     pub kind: AccountKind,
-    /// También se usa en dólares. En pesos, siempre.
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub dollars: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
     /// Ordenados por fecha; a igual fecha, por orden de carga.
@@ -127,7 +124,7 @@ impl Default for Book {
 
 impl Account {
     pub fn new(id: u32, name: String, kind: AccountKind) -> Self {
-        Self { id, name, kind, dollars: false, note: String::new(), moves: Vec::new() }
+        Self { id, name, kind, note: String::new(), moves: Vec::new() }
     }
 
     /// Inserta respetando el orden por fecha, después de los del mismo día.

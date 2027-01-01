@@ -113,8 +113,6 @@ pub struct Summary<'a> {
     pub kind: AccountKind,
     /// Saldada: tuvo movimientos y quedó en cero.
     pub archived: bool,
-    /// Se declaró que usa dólares, o ya tiene movimientos en esa moneda.
-    pub dollars: bool,
     pub ars: i64,
     pub usd: i64,
     pub has_ars: bool,
@@ -133,7 +131,6 @@ pub fn summary<'a>(account: &'a Account, rates: &Rates, today: Date) -> Summary<
         note: &account.note,
         kind: account.kind,
         archived: !account.moves.is_empty() && ars.balance == 0 && usd.balance == 0,
-        dollars: account.dollars || !usd.lines.is_empty(),
         ars: ars.balance,
         usd: usd.balance,
         has_ars: !ars.lines.is_empty(),

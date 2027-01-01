@@ -96,7 +96,6 @@ function render() {
       return show(first.id, undefined, { replace: true }); // Si agregara una entrada, «Atrás» volvería siempre acá.
     }
   }
-  if (state.account != null && !currentAccount().dollars) state.currency = "ARS";
   $("#tools").hidden = false;
   const focused = document.activeElement;
   $("#undo").disabled = !state.view.canUndo;
@@ -186,8 +185,8 @@ function accountScreen() {
     role: "tab", id: `tab-${currency}`, "data-key": `tab-${currency}`, "aria-selected": String(currency === state.currency), "aria-controls": "currency",
     tabindex: currency === state.currency ? "0" : "-1", onclick: () => show(account.id, currency),
   }, CURRENCY_NAMES[currency]);
-  // Sin dólares no hay nada que elegir.
-  const tabs = account.dollars && h("div", { class: "tabs", role: "tablist", "aria-label": "Moneda", onkeydown: (event) => {
+  // Cada cuenta tiene las dos monedas, con saldos independientes.
+  const tabs = h("div", { class: "tabs", role: "tablist", "aria-label": "Moneda", onkeydown: (event) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
     const other = state.currency === "ARS" ? "USD" : "ARS";
@@ -217,7 +216,7 @@ function accountScreen() {
       h("button", { class: "icon", title: "Editar cuenta", "aria-label": "Editar cuenta", "data-key": "edit-account", onclick: () => accountDialog(account) }, icon("edit")),
       h("button", { class: "icon", title: "Compartir", "aria-label": "Compartir", "data-key": "share", onclick: shareDialog }, icon("share"))),
     tabs,
-    h("div", tabs ? { id: "currency", role: "tabpanel", "aria-labelledby": `tab-${state.currency}` } : {},
+    h("div", { id: "currency", role: "tabpanel", "aria-labelledby": `tab-${state.currency}` },
       h("p", { class: "single", "data-balance": state.currency }, h("span", {}, balanceWord(balance, account.kind)), h("strong", {}, money(Math.abs(balance), state.currency))),
       h("div", { class: "adders" },
         h("button", { class: "primary", "data-key": "add-loan", onclick: () => add("loan") }, icon("out"), names.loan),

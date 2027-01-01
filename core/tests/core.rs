@@ -201,17 +201,15 @@ fn opens_files_from_before_the_rename() {
 }
 
 #[test]
-fn dollars_are_declared_or_deduced_from_the_moves() {
+fn an_account_is_settled_only_if_both_currencies_are() {
     let mut app = app();
-    let dollars = |app: &mut App| view(app, 1)["accounts"][0]["dollars"].clone();
-    assert_eq!(dollars(&mut app), false);
-    edit(&mut app, json!({ "do": "update_account", "id": 1, "input": { "name": "Ana", "dollars": true } }));
-    assert_eq!(dollars(&mut app), true);
-    edit(&mut app, json!({ "do": "update_account", "id": 1, "input": { "name": "Ana" } }));
-    assert_eq!(dollars(&mut app), false);
+    add(&mut app, "2026-06-01", "loan", "100");
+    add(&mut app, "2026-06-02", "repayment", "100");
+    assert_eq!(view(&mut app, 1)["accounts"][0]["archived"], true);
     let input = json!({ "date": "2026-06-01", "currency": "USD", "kind": "loan", "amount": "5" });
     edit(&mut app, json!({ "do": "add_move", "account": 1, "input": input }));
-    assert_eq!(dollars(&mut app), true);
+    let account = view(&mut app, 1)["accounts"][0].clone();
+    assert_eq!((&account["ars"], &account["usd"], &account["archived"]), (&json!(0), &json!(500), &json!(false)));
 }
 
 #[test]
