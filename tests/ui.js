@@ -212,6 +212,33 @@ const tests = {
     assert.match(await app.text(".problem"), /Ya hay una cuenta/);
   },
 
+  async "no deja escribir un tercer decimal"(app) {
+    const { page } = app;
+    await app.fresh();
+    await app.account("Ana");
+    const type = async (name, text) => {
+      await page.fill(`[name=${name}]`, "");
+      await page.type(`[name=${name}]`, text);
+      return page.inputValue(`[name=${name}]`);
+    };
+    await page.keyboard.press("n");
+    for (const [text, expected] of [["1000,555", "1000,55"], ["1000.555", "1000.55"], ["1.500,999", "1.500,99"], ["1.234.567,89", "1.234.567,89"]]) {
+      assert.equal(await type("amount", text), expected);
+    }
+    // Se puede seguir corrigiendo la parte entera.
+    await page.keyboard.press("Home");
+    await page.keyboard.type("2");
+    assert.equal(await page.inputValue("[name=amount]"), "21.234.567,89");
+    assert.equal(await type("amount", "1000,555"), "1000,55");
+    await app.click("Guardar");
+    await page.waitForSelector("dialog", { state: "detached" });
+    assert.equal(await app.balance(), "$ 1.000,55");
+
+    await app.menu("Inflación");
+    await page.click("dialog .more summary");
+    assert.equal(await type("value", "2,255"), "2,25");
+  },
+
   async "guardar solo en el archivo y retomarlo"(app) {
     const { page } = app;
     await app.fresh();

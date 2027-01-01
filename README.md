@@ -47,7 +47,7 @@ La app no usa números de coma flotante (`double`) para los saldos, porque no re
 | Índices de inflación | **2** (2,25 %) |
 | Cálculo interno de los saldos | **12** |
 
-**Es seguro operar hasta 2 decimales.** Si escribís más, la app lo rechaza en lugar de redondear sin avisar.
+**Es seguro operar hasta 2 decimales.** La app no deja escribir un tercer decimal y, si lo pegás, lo rechaza en lugar de redondear sin avisar.
 
 La inflación compuesta genera fracciones de centavo. La app las conserva de un mes a otro con 12 decimales y redondea solo al mostrar, así que no se acumulan: en 30 años al 2 % mensual, el error es menor a una cienmilésima de centavo.
 

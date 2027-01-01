@@ -125,6 +125,23 @@ function question(title, text, choices) {
   return closed;
 }
 
+// Con coma son decimales. Con punto, `1.500` son miles, pero `1500.555` no puede serlo.
+const EXTRA_DECIMAL = { amount: /,\d{3}|^\D*\d{4,}\.\d{3}$/, percent: /[.,]\d{3}/ };
+
+/** Al escribir, ignora la tecla que agregaría un tercer decimal. Lo pegado queda a la vista y lo valida el núcleo. */
+function limitDecimals(input, kind) {
+  let before;
+  input.addEventListener("beforeinput", () => { before = [input.value, input.selectionStart, input.selectionEnd]; });
+  input.addEventListener("input", ({ inputType, data }) => {
+    const typed = inputType === "insertCompositionText" || (inputType === "insertText" && data?.length === 1);
+    if (!typed || !before || !EXTRA_DECIMAL[kind].test(input.value)) return;
+    const [value, start, end] = before;
+    input.value = value;
+    input.setSelectionRange(start, end);
+  });
+  return input;
+}
+
 /** Muestra el error del núcleo junto al campo que lo causó. */
 function showProblem(form, error) {
   clearProblems(form);
