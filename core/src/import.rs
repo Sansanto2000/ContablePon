@@ -29,7 +29,6 @@ pub struct Sheet {
     pub name: String,
     pub currency: Currency,
     pub kind: AccountKind,
-    pub archived: bool,
     pub moves: Vec<Move>,
     /// Saldo al que llega la planilla sumando todos sus cambios.
     pub balance: i64,
@@ -51,7 +50,6 @@ pub struct SheetPreview<'a> {
     pub name: &'a str,
     pub currency: Currency,
     pub kind: AccountKind,
-    pub archived: bool,
     pub moves: usize,
     pub sheet_balance: i64,
     pub app_balance: i64,
@@ -113,7 +111,6 @@ impl Import {
                     name: &sheet.name,
                     currency: sheet.currency,
                     kind: sheet.kind,
-                    archived: sheet.archived,
                     moves: sheet.moves.len(),
                     sheet_balance: sheet.balance,
                     app_balance: ledger(&account, sheet.currency, &book.rates, today).balance,
@@ -184,8 +181,7 @@ impl Import {
             let at = match book.accounts.iter().position(|a| a.name.to_lowercase() == name.to_lowercase()) {
                 Some(at) => at,
                 None => {
-                    let mut account = Account::new(book.next_account_id(), name.to_string(), sheet.kind);
-                    account.archived = sheet.archived;
+                    let account = Account::new(book.next_account_id(), name.to_string(), sheet.kind);
                     book.accounts.push(account);
                     book.accounts.len() - 1
                 }
@@ -322,8 +318,8 @@ fn find_columns(values: &Range<Data>) -> Option<Columns> {
     })
 }
 
-/// `X Nombre (dolares)` → nombre, moneda y si está archivada.
-fn read_title(title: &str) -> (String, Currency, bool) {
+/// `X Nombre (dolares)` → nombre y moneda.
+fn read_title(title: &str) -> (String, Currency) {
     let mut name = title.trim();
     let mut currency = Currency::Ars;
     if let Some(open) = name.rfind('(') {
@@ -332,8 +328,8 @@ fn read_title(title: &str) -> (String, Currency, bool) {
             name = name[..open].trim();
         }
     }
-    let active = name.strip_prefix("[X]").or_else(|| name.strip_prefix("X "));
-    (active.unwrap_or(name).trim().to_string(), currency, active.is_some())
+    let name = name.strip_prefix("[X]").or_else(|| name.strip_prefix("X ")).unwrap_or(name);
+    (name.trim().to_string(), currency)
 }
 
 /// Separa la «Razón» en tipo, medio y categoría.
@@ -361,14 +357,13 @@ fn read_sheet(
     rate_cells: &RateCells,
     issues: &mut Vec<Issue>,
 ) -> Sheet {
-    let (name, currency, archived) = read_title(title);
+    let (name, currency) = read_title(title);
     let kind = if fold(&name).starts_with("registro interno") { AccountKind::Own } else { AccountKind::Loan };
     let mut sheet = Sheet {
         title: title.to_string(),
         name,
         currency,
         kind,
-        archived,
         moves: Vec::new(),
         balance: 0,
         applied: HashSet::new(),

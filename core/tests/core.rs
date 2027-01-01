@@ -168,14 +168,25 @@ fn negative_balances_count_as_what_i_owe() {
 }
 
 #[test]
-fn own_and_archived_accounts_stay_out_of_what_i_am_owed() {
+fn own_accounts_stay_out_of_what_i_am_owed() {
     let mut app = app();
     add(&mut app, "2026-06-01", "loan", "100");
     edit(&mut app, json!({ "do": "update_account", "id": 1, "input": { "name": "Ana", "kind": "own" } }));
     let out = view(&mut app, 1);
     assert_eq!((&out["totals"]["owed_ars"], &out["totals"]["own_ars"]), (&json!(0), &json!(10_000)));
-    edit(&mut app, json!({ "do": "archive_account", "id": 1, "archived": true }));
-    assert_eq!(view(&mut app, 1)["totals"]["own_ars"], 0);
+}
+
+#[test]
+fn settled_accounts_are_archived_until_they_move_again() {
+    let mut app = app();
+    let archived = |app: &mut App| view(app, 1)["accounts"][0]["archived"].clone();
+    assert_eq!(archived(&mut app), false, "una cuenta nueva no está saldada");
+    add(&mut app, "2026-06-01", "loan", "100");
+    assert_eq!(archived(&mut app), false);
+    add(&mut app, "2026-06-02", "repayment", "100");
+    assert_eq!(archived(&mut app), true);
+    add(&mut app, "2026-06-03", "loan", "50");
+    assert_eq!(archived(&mut app), false);
 }
 
 #[test]

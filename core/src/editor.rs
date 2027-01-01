@@ -51,8 +51,6 @@ pub struct AccountInput {
     #[serde(default)]
     pub kind: AccountKind,
     #[serde(default)]
-    pub archived: bool,
-    #[serde(default)]
     pub note: String,
 }
 
@@ -65,10 +63,6 @@ pub enum Command {
     UpdateAccount {
         id: u32,
         input: AccountInput,
-    },
-    ArchiveAccount {
-        id: u32,
-        archived: bool,
     },
     DeleteAccount {
         id: u32,
@@ -212,11 +206,7 @@ fn change(book: &mut Book, command: Command, today: Date) -> Result<Option<u32>,
             let account = book.account_mut(id).ok_or(NO_ACCOUNT)?;
             account.name = name;
             account.kind = input.kind;
-            account.archived = input.archived;
             account.note = clean(&input.note);
-        }
-        Command::ArchiveAccount { id, archived } => {
-            book.account_mut(id).ok_or(NO_ACCOUNT)?.archived = archived;
         }
         Command::DeleteAccount { id } => book.accounts.retain(|a| a.id != id),
         Command::AddMove { account, input } => {

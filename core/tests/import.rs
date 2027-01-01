@@ -73,7 +73,7 @@ fn creates_accounts_joining_currencies() {
     let accounts = out["accounts"].as_array().unwrap();
     assert_eq!(accounts.len(), 5);
     assert_eq!((&accounts[0]["usd"], &accounts[0]["moves"]), (&json!(20_000), &json!(7)));
-    assert_eq!((&accounts[2]["archived"], &accounts[3]["kind"]), (&json!(true), &json!("own")));
+    assert_eq!(accounts[3]["kind"], "own");
 
     // (1500) ·1,029 = 1543,50; (−200) ·1,029 = 1382,46; (+150) ·1,034 = 1584,56; ·1,026 = 1625,76; ·1,021 = 1659,90
     assert_eq!(accounts[0]["ars"], 165_990);

@@ -16,7 +16,7 @@ const formData = (form) => Object.fromEntries(new FormData(form));
 
 /** Carga un movimiento nuevo o edita `item`. */
 function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
-  const accounts = state.view.accounts.filter((a) => !a.archived || a.id === account);
+  const accounts = state.view.accounts;
   const kindOf = (id) => accounts.find((a) => a.id === +id)?.kind ?? "loan";
   const start = item ?? { kind, currency, date: today(), note: "", category: "" };
 
@@ -112,14 +112,13 @@ function accountDialog(account, kind = account?.kind ?? "loan") {
       field("Nota", h("input", { name: "note", maxlength: 200, value: account?.note ?? "", autocomplete: "off" }))),
     h("div", { class: "actions" },
       account && h("button", { type: "button", class: "danger", onclick: remove }, "Borrar"),
-      account && h("button", { type: "button", onclick: archive }, account.archived ? "Desarchivar" : "Archivar"),
       h("span", { class: "grow" }),
       h("button", { type: "submit", class: "primary" }, account ? "Guardar" : "Crear cuenta")));
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = formData(form);
-    const input = { name: data.name, kind: data.kind, note: data.note, archived: account?.archived ?? false };
+    const input = { name: data.name, kind: data.kind, note: data.note };
     try {
       clearProblems(form);
       const { id } = account ? apply({ do: "update_account", id: account.id, input })
@@ -130,15 +129,10 @@ function accountDialog(account, kind = account?.kind ?? "loan") {
       showProblem(form, error);
     }
   });
-  function archive() {
-    dialog.close();
-    run({ do: "archive_account", id: account.id, archived: !account.archived });
-    toast(account.archived ? "Cuenta desarchivada." : "Cuenta archivada: ya no suma en los totales.", { label: "Deshacer", run: undo });
-  }
   async function remove() {
     dialog.close();
     const answer = await question(`¿Borrar «${account.name}»?`,
-      `Se borra con ${plural(account.moves, "movimiento", "movimientos")}. Si solo querés sacarla de la vista, archivala.`,
+      `Se borra con ${plural(account.moves, "movimiento", "movimientos")}.`,
       [["", "Cancelar"], ["yes", "Borrar", "danger"]]);
     if (answer === "yes" && run({ do: "delete_account", id: account.id })) toast("Cuenta borrada.", { label: "Deshacer", run: undo });
   }

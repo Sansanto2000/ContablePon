@@ -111,6 +111,7 @@ pub struct Summary<'a> {
     pub name: &'a str,
     pub note: &'a str,
     pub kind: AccountKind,
+    /// Saldada: tuvo movimientos y quedó en cero.
     pub archived: bool,
     pub ars: i64,
     pub usd: i64,
@@ -129,7 +130,7 @@ pub fn summary<'a>(account: &'a Account, rates: &Rates, today: Date) -> Summary<
         name: &account.name,
         note: &account.note,
         kind: account.kind,
-        archived: account.archived,
+        archived: !account.moves.is_empty() && ars.balance == 0 && usd.balance == 0,
         ars: ars.balance,
         usd: usd.balance,
         has_ars: !ars.lines.is_empty(),
@@ -154,7 +155,7 @@ pub struct Totals {
 
 pub fn totals(summaries: &[Summary]) -> Totals {
     let mut out = Totals::default();
-    for account in summaries.iter().filter(|a| !a.archived) {
+    for account in summaries {
         if account.kind == AccountKind::Own {
             out.own_ars += account.ars;
             out.own_usd += account.usd;

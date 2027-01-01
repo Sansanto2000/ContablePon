@@ -19,6 +19,7 @@ El archivo es JSON legible. Hacele una copia de seguridad como a cualquier docum
 ## Qué hace
 
 - Cuentas por persona o proyecto, cada una con pesos y dólares. También fondos propios, que no suman en lo que te deben.
+- Las cuentas saldadas se archivan solas y vuelven al cargarles un movimiento.
 - Préstamos, devoluciones y ajustes, con medio de pago y categoría opcionales. Todo se puede editar y deshacer.
 - Inflación automática y evolución del saldo.
 - Un buscador que encuentra por detalle, tipo, medio, categoría, mes o importe.

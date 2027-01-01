@@ -458,6 +458,23 @@ const tests = {
     assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^Lucía · resumen al 15\/06\/2026/);
   },
 
+  async "saldar una cuenta la archiva"(app) {
+    const { page } = app;
+    await app.fresh();
+    await app.account("Ana");
+    assert.equal(await page.locator("#side summary").count(), 0);
+    await app.add("Presté", "100");
+    await app.add("Me devolvieron", "100");
+    await page.waitForSelector("#side summary:has-text('Archivadas (1)')");
+    assert.equal(await app.text("main h1"), "Ana");
+    await page.click("[data-key=edit-account]");
+    assert.equal(await page.getByRole("button", { name: /rchivar/ }).count(), 0);
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("dialog", { state: "detached" });
+    await app.add("Presté", "50");
+    assert.equal(await page.locator("#side summary").count(), 0);
+  },
+
   async "agregar un fondo propio"(app) {
     const { page } = app;
     await app.sample();
