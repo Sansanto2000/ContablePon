@@ -1,0 +1,241 @@
+// Diálogos de carga y consulta. Los cambios pasan por `run` (app.js).
+
+const KINDS = {
+  loan: { loan: "Presté", repayment: "Me devolvieron", adjust: "Ajuste", opening: "Saldo inicial" },
+  own: { loan: "Ingreso", repayment: "Retiro", adjust: "Ajuste", opening: "Saldo inicial" },
+};
+const KIND_ICONS = { loan: "out", repayment: "in", adjust: "adjust", opening: "opening" };
+/** Solo los que no se explican solos. */
+const KIND_HINTS = {
+  adjust: "Corrige el saldo. Usá un importe negativo para bajarlo.",
+  opening: "Lo que ya había antes de empezar a registrar.",
+};
+const METHODS = { cash: "Efectivo", transfer: "Transferencia" };
+
+const formData = (form) => Object.fromEntries(new FormData(form));
+
+/** Carga un movimiento nuevo o edita `item`. */
+function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
+  const accounts = state.view.accounts;
+  const kindOf = (id) => accounts.find((a) => a.id === +id)?.kind ?? "loan";
+  const start = item ?? { kind, currency, date: today(), note: "", category: "" };
+
+  const amount = h("input", {
+    name: "amount", inputmode: "decimal", autocomplete: "off", required: true, placeholder: "0,00", class: "amount",
+    value: item ? editable(item.kind === "adjust" || item.kind === "opening" ? item.amount : Math.abs(item.amount)) : "",
+  });
+  const preview = h("output", { class: "preview" });
+  const kinds = h("div", {});
+  const rareKinds = h("div", {});
+  const kindHint = h("p", { class: "hint" });
+  const accountSelect = h("select", { name: "account" },
+    accounts.map((a) => h("option", { value: a.id, selected: a.id === account }, a.name)));
+
+  const form = h("form", { novalidate: true, class: "form" },
+    kinds,
+    h("div", { class: "row" },
+      field(["Importe", preview], amount),
+      choice("Moneda", "currency", [["ARS", "Pesos"], ["USD", "Dólares"]], start.currency)),
+    field("Detalle", h("input", { name: "note", maxlength: 200, value: start.note ?? "", placeholder: "Para qué fue", autocomplete: "off" })),
+    h("div", { class: "row" },
+      field("Fecha", h("input", { name: "date", type: "date", max: today(), required: true, value: start.date })),
+      choice("Medio (opcional)", "method", Object.entries(METHODS), start.method, { optional: true })),
+    start.approx && h("label", { class: "check" }, h("input", { type: "checkbox", name: "approx", checked: true }), "La fecha es estimada"),
+    more("Más opciones", Boolean(start.category) || start.kind in KIND_HINTS,
+      field("Categoría", h("input", { name: "category", list: "categories", maxlength: 40, value: start.category ?? "", autocomplete: "off" })),
+      // Al cargar, la cuenta es la que está abierta.
+      h("div", { hidden: !item || accounts.length < 2 }, field("Cuenta", accountSelect)),
+      rareKinds, kindHint),
+    h("datalist", { id: "categories" }, categoryNames().map((name) => h("option", { value: name }))),
+    h("div", { class: "actions" },
+      item && h("button", { type: "button", class: "danger", onclick: remove }, "Borrar"),
+      h("span", { class: "grow" }),
+      h("button", { type: "submit", class: "primary" }, "Guardar")));
+
+  function paintKinds() {
+    const type = kindOf(accountSelect.value);
+    const current = form.elements.kind?.value || start.kind;
+    // Los dos grupos comparten el nombre: elegir en uno desmarca el otro.
+    const group = (legend, values, options) => choice(legend, "kind", values.map((value) => [value, KINDS[type][value], KIND_ICONS[value]]), current, options);
+    kinds.replaceChildren(group("Qué pasó", ["loan", "repayment"], { hideLegend: true }));
+    rareKinds.replaceChildren(group("Otro tipo", ["adjust", "opening"]));
+    paintHints();
+  }
+  function paintHints() {
+    const data = formData(form);
+    kindHint.textContent = KIND_HINTS[data.kind] ?? "";
+    try {
+      preview.textContent = data.amount.trim() ? money(core.ask("parse_amount", { text: data.amount }).amount, data.currency) : "";
+    } catch {
+      preview.textContent = ""; // El error se muestra al guardar, no mientras se escribe.
+    }
+  }
+  function remove() {
+    dialog.close();
+    if (run({ do: "delete_move", id: item.id })) toast("Movimiento borrado.", { label: "Deshacer", run: undo });
+  }
+
+  form.addEventListener("input", paintHints);
+  accountSelect.addEventListener("change", paintKinds);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = formData(form);
+    const input = {
+      date: data.date, currency: data.currency, kind: data.kind, amount: data.amount, approx: data.approx === "on",
+      method: data.method || null, category: data.category, note: data.note,
+    };
+    try {
+      clearProblems(form);
+      apply(item ? { do: "update_move", id: item.id, account: +data.account, input } : { do: "add_move", account: +data.account, input });
+    } catch (error) {
+      return showProblem(form, error);
+    }
+    show(+data.account, data.currency);
+    dialog.close();
+    if (!item) toast("Movimiento guardado.", { label: "Deshacer", run: undo });
+  });
+
+  const { dialog } = openDialog(item ? "Editar movimiento" : `Nuevo movimiento · ${state.view.accounts.find((a) => a.id === account).name}`, form);
+  paintKinds();
+  amount.focus();
+}
+
+const NEW_ACCOUNT = { loan: "Nueva cuenta", own: "Nuevo fondo propio" };
+
+/** Con `fixed`, el tipo ya lo definió la sección y no se pregunta. */
+function accountDialog(account, fixed) {
+  const kind = fixed ?? account?.kind ?? "loan";
+  const hint = h("p", { class: "hint own", role: "status" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben ni se ajusta por inflación.");
+  const form = h("form", { novalidate: true, class: "form" },
+    field("Nombre", h("input", { name: "name", maxlength: 60, required: true, value: account?.name ?? "", autocomplete: "off", placeholder: fixed === "own" ? "Ahorros, vacaciones…" : "Una persona o un proyecto" })),
+    fixed && h("input", { type: "hidden", name: "kind", value: fixed }),
+    fixed === "own" && hint,
+    more("Más opciones", Boolean(account),
+      !fixed && [choice("Qué es", "kind", [["loan", "Terceros", "person"], ["own", "Fondo propio", "savings"]], kind), hint],
+      field("Nota", h("input", { name: "note", maxlength: 200, value: account?.note ?? "", autocomplete: "off" }))),
+    h("div", { class: "actions" },
+      account && h("button", { type: "button", class: "danger", onclick: remove }, "Borrar"),
+      h("span", { class: "grow" }),
+      h("button", { type: "submit", class: "primary" }, account ? "Guardar" : "Crear cuenta")));
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = formData(form);
+    const input = { name: data.name, kind: data.kind, note: data.note };
+    try {
+      clearProblems(form);
+      const { id } = account ? apply({ do: "update_account", id: account.id, input })
+        : state.view ? apply({ do: "add_account", input }) : startWith(input);
+      dialog.close();
+      show(id ?? account.id);
+    } catch (error) {
+      showProblem(form, error);
+    }
+  });
+  async function remove() {
+    dialog.close();
+    const answer = await question(`¿Borrar «${account.name}»?`,
+      `Se borra con ${plural(account.moves, "movimiento", "movimientos")}.`,
+      [["", "Cancelar"], ["yes", "Borrar", "danger"]]);
+    if (answer === "yes" && run({ do: "delete_account", id: account.id })) toast("Cuenta borrada.", { label: "Deshacer", run: undo });
+  }
+
+  const { dialog } = openDialog(account ? "Editar cuenta" : NEW_ACCOUNT[kind], form);
+  form.elements.name.focus();
+}
+
+const SOURCES = { indec: "INDEC", backup: "Provisorio (ArgentinaDatos)", manual: "Cargado a mano" };
+
+function ratesDialog() {
+  const now = today();
+  const years = [];
+  const oldest = Math.min(2017, ...state.view.accounts.flatMap((a) => a.pending).map((month) => +month.slice(0, 4)));
+  for (let year = +now.slice(0, 4); year >= oldest; year--) years.push(year);
+  const last = now.slice(5, 7) === "01" ? [years[1], 12] : [years[0], +now.slice(5, 7) - 1];
+
+  const month = h("select", { name: "month" }, MONTHS.map((name, i) => h("option", { value: i + 1, selected: i + 1 === last[1] }, capital(name))));
+  const year = h("select", { name: "year" }, years.map((n) => h("option", { value: n, selected: n === last[0] }, n)));
+  const value = h("input", { name: "value", inputmode: "decimal", autocomplete: "off", placeholder: "2,2" });
+  const list = h("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": "Índices cargados" });
+  const refresh = h("button", { type: "button", onclick: async () => {
+    refresh.disabled = true;
+    await updateRates({ quiet: false });
+    refresh.disabled = false;
+    paint();
+  } }, "Actualizar ahora");
+
+  const form = h("form", { novalidate: true, class: "form" },
+    h("p", {}, "El día 1 se suma a los pesos la inflación del mes anterior. Los índices se descargan solos: si INDEC todavía no cargó el último mes, se usa uno provisorio hasta que lo haga."),
+    list,
+    more("Corregir un mes", false,
+      h("div", { class: "row three" }, field("Mes", month), field("Año", year), field("Índice (%)", value)),
+      h("p", { class: "hint" }, "Lo que cargues a mano no se reemplaza. Dejalo vacío para volver al publicado."),
+      h("div", { class: "actions" }, h("span", { class: "grow" }), h("button", { type: "submit", class: "primary" }, "Guardar índice"))),
+    h("div", {}, refresh));
+
+  function paint() {
+    const rows = Object.entries(state.view.rates).reverse();
+    list.replaceChildren(rows.length
+      ? h("table", {},
+        h("thead", {}, h("tr", {}, ["Mes", "Índice", "Fuente"].map((text) => h("th", { scope: "col" }, text)))),
+        h("tbody", {}, rows.map(([key, rate]) => h("tr", {},
+          h("th", { scope: "row" }, capital(monthName(key))), h("td", { class: "num" }, percent(rate.value)), h("td", {}, SOURCES[rate.source])))))
+      : h("p", { class: "empty" }, "Todavía no hay índices. Conectate a internet y tocá «Actualizar ahora»."));
+  }
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const key = `${year.value}-${month.value.padStart(2, "0")}`;
+    try {
+      clearProblems(form);
+      apply({ do: "set_rate", month: key, value: value.value });
+    } catch (error) {
+      return showProblem(form, error);
+    }
+    if (!value.value.trim()) await updateRates();
+    value.value = "";
+    paint();
+    toast(`Índice de ${monthName(key)} actualizado.`, { label: "Deshacer", run: undo });
+  });
+  paint();
+  openDialog("Inflación mensual", form);
+}
+
+function categoriesDialog() {
+  const list = h("div", { class: "form" });
+  function paint() {
+    const { categories } = state.view;
+    list.replaceChildren(...(categories.length
+      ? categories.map(([name, uses]) => {
+        const input = h("input", { name: "name", value: name, maxlength: 40, "aria-label": `Nombre de ${name}`,
+          oninput: () => { rename.hidden = input.value === name; } });
+        const rename = h("button", { hidden: true }, "Renombrar");
+        return h("form", { class: "category", onsubmit: (event) => {
+          event.preventDefault();
+          run({ do: "rename_category", from: name, to: input.value });
+          paint();
+        } }, input, h("span", { class: "hint" }, plural(uses, "uso", "usos")), rename);
+      })
+      : [h("p", { class: "empty" }, "Las categorías aparecen acá cuando las usás en un movimiento.")]),
+    h("p", { class: "hint" }, "Si le ponés el nombre de otra, se unen. Si la dejás vacía, se quita."));
+  }
+  paint();
+  openDialog("Categorías", list);
+}
+
+const SHORTCUTS = [
+  ["N", "Presté"], ["D", "Me devolvieron"], ["/", "Buscar"], ["↑ ↓", "Moverse entre movimientos"], ["?", "Esta ayuda"],
+  ["Ctrl Z", "Deshacer"], ["Ctrl Y", "Rehacer"], ["Ctrl S", "Guardar"],
+];
+
+function helpDialog() {
+  openDialog("Cómo funciona", h("div", { class: "form" },
+    h("p", {}, "Cada cuenta es una persona o un proyecto, con un saldo en pesos y otro en dólares. «Presté» sube el saldo y «Me devolvieron» lo baja. Si queda negativo, el que debe sos vos."),
+    h("p", {}, "La inflación se calcula sola: el día 1 se aplica el índice del mes anterior a lo que quedaba en pesos. No hay que cargarla. Si corregís un movimiento viejo, se recalcula todo lo que sigue."),
+    h("p", {}, storage.canWrite
+      ? "Tus datos están en un archivo de tu computadora y cada cambio se guarda solo. Nada se sube a internet: la app solo descarga los índices de inflación."
+      : "En este navegador la app no puede escribir directamente en tu archivo: usá «Guardar» para descargar una copia actualizada. En Chrome o Edge se guarda sola."),
+    h("table", { class: "keys" }, h("tbody", {}, SHORTCUTS.map(([keys, text]) =>
+      h("tr", {}, h("th", { scope: "row" }, keys.split(" ").map((key) => [h("kbd", {}, key), " "])), h("td", {}, text))))),
+    h("label", { class: "check" }, h("input", { type: "checkbox", checked: settings.letters, onchange: (event) => settings.setLetters(event.target.checked) }),
+      "Usar atajos de una sola tecla")));
+}

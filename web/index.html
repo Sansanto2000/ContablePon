@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- La app solo puede hablar con los dos servicios de inflación: tus datos no tienen por dónde salir. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; connect-src https://apis.datos.gob.ar https://api.argentinadatos.com; form-action 'none'; base-uri 'none'">
+<title>PonteContable</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23176b55'/%3E%3Cpath d='M9 12h14M9 20h14' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='13' cy='12' r='3.4' fill='white'/%3E%3Ccircle cx='19' cy='20' r='3.4' fill='white'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+
+<header id="top">
+  <strong class="brand">PonteContable</strong>
+  <div id="save-state" role="status"></div>
+  <div class="tools" id="tools" hidden>
+    <button id="undo" class="icon" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"></button>
+    <button id="redo" class="icon" title="Rehacer (Ctrl+Y)" aria-label="Rehacer"></button>
+    <button id="menu-open" class="icon" title="Menú" aria-label="Menú" popovertarget="menu"></button>
+  </div>
+</header>
+
+<div id="menu" popover class="menu">
+  <button data-menu="save">Guardar en otro archivo…</button>
+  <button data-menu="open">Abrir archivo…</button>
+  <button data-menu="home">Volver al inicio</button>
+  <hr>
+  <button data-menu="csv">Exportar todo a CSV</button>
+  <hr>
+  <button data-menu="rates">Inflación mensual</button>
+  <button data-menu="categories">Categorías</button>
+  <button data-menu="help">Ayuda y atajos <kbd>?</kbd></button>
+  <label class="menu-row">Tema
+    <select id="theme"><option value="auto">Del sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select>
+  </label>
+</div>
+
+<div id="layout">
+  <nav id="side" aria-label="Cuentas" hidden></nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+
+<div id="toast" role="status"></div>
+<noscript>PonteContable necesita JavaScript.</noscript>
+<script>/*JS*/</script>
+</body>
+</html>
