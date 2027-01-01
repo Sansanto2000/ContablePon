@@ -217,7 +217,8 @@ dialog > :last-child { padding-bottom: 20px; }
 .choice label { position: relative; flex: 1 1 auto; }
 .choice input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .choice span { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 6px 12px; border: 1px solid var(--edge); border-radius: 10px; font-size: .9375rem; }
-.choice .ico { width: 17px; height: 17px; }
+.choice .ico { width: 24px; height: 24px; color: var(--muted); }
+.choice input:checked + span .ico { color: var(--accent); }
 .choice input:hover + span { background: var(--hover); }
 .choice input:checked + span { background: var(--soft); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
 .choice input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -397,6 +398,8 @@ const ICONS = {
   share: "M12 15V4M8 7l4-4 4 4M5 13v7h14v-7",
   more: "M5 12h.01M12 12h.01M19 12h.01",
   close: "M6 6l12 12M18 6 6 18",
+  person: "M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20.5a8 6.5 0 0 1 16 0z",
+  savings: "M2 8.5a5.5 2.75 0 1 0 11 0a5.5 2.75 0 1 0-11 0v10a5.5 2.75 0 0 0 11 0v-10M2 13.5a5.5 2.75 0 0 0 11 0M19 20V5M15.75 8.25 19 5l3.25 3.25",
   alert: "M12 8v5M12 16.5v.01M12 3 2.5 20h19z",
 };
 const icon = (name) =>
@@ -1052,7 +1055,7 @@ function accountDialog(account) {
   const form = h("form", { novalidate: true, class: "form" },
     field("Nombre", h("input", { name: "name", maxlength: 60, required: true, value: account?.name ?? "", autocomplete: "off", placeholder: "Una persona o un proyecto" })),
     more("Más opciones", Boolean(account),
-      choice("Qué es", "kind", [["loan", "Préstamos"], ["own", "Fondo propio"]], kind),
+      choice("Qué es", "kind", [["loan", "Terceros", "person"], ["own", "Fondo propio", "savings"]], kind),
       h("p", { class: "hint" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben ni se ajusta por inflación."),
       field("Nota", h("input", { name: "note", maxlength: 200, value: account?.note ?? "", autocomplete: "off" }))),
     h("div", { class: "actions" },
