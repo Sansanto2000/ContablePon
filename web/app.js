@@ -439,7 +439,7 @@ function welcome(found = {}) {
     h("h1", { class: "sr" }, "ContablePon"),
     found.kind === "failed" && h("p", { class: "notice" }, icon("alert"), `No pude abrir ${found.name}. ${found.message}`),
     h("div", { class: "stack" }, stack,
-      h("button", { class: first && "primary", onclick: actions.new }, "Empezar de cero"),
+      h("button", { class: first && "primary", onclick: actions.new }, "Nueva cuenta"),
       h("button", { onclick: actions.open }, icon("folder"), "Abrir mi archivo"))));
 }
 

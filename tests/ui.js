@@ -79,7 +79,7 @@ class App {
   }
   /** Empieza un libro nuevo, que ya ofrece crear la primera cuenta. */
   async fresh() {
-    await this.click("Empezar de cero");
+    await this.click("Nueva cuenta");
     await this.page.waitForSelector("dialog");
   }
   /** Abre un archivo con datos inventados. */
@@ -289,7 +289,7 @@ const tests = {
 
   async "volver al inicio"(app) {
     const { page } = app;
-    const start = () => page.waitForSelector("main >> text=Empezar de cero");
+    const start = () => page.waitForSelector("main >> text=Abrir mi archivo");
     // Sin cuentas, con el botón o con «Atrás», aunque haya un diálogo abierto.
     await app.fresh();
     await page.keyboard.press("Escape");
