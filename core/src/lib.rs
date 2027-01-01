@@ -1,4 +1,4 @@
-//! Núcleo de ContablePon. La interfaz web le habla con mensajes JSON.
+//! Núcleo de PonteContable. La interfaz web le habla con mensajes JSON.
 
 pub mod date;
 pub mod editor;

@@ -1,8 +1,8 @@
-use contablepon_core::date::{Date, Month};
-use contablepon_core::ledger::{ledger, Ledger, Line};
-use contablepon_core::model::{Book, Currency};
-use contablepon_core::money::{self, Exact};
-use contablepon_core::App;
+use pontecontable_core::date::{Date, Month};
+use pontecontable_core::ledger::{ledger, Ledger, Line};
+use pontecontable_core::model::{Book, Currency};
+use pontecontable_core::money::{self, Exact};
+use pontecontable_core::App;
 use serde_json::{json, Value};
 
 const TODAY: &str = "2026-06-15";
@@ -147,7 +147,7 @@ fn only_pesos_lent_are_adjusted() {
         json!({ "id": id, "name": id.to_string(), "kind": kind, "indexed": false, "moves": [
             { "id": id, "date": "2026-05-10", "currency": currency, "kind": "loan", "amount": 10_000 }] })
     };
-    let text = json!({ "app": "ContablePon", "version": 1,
+    let text = json!({ "app": "PonteContable", "version": 1,
         "rates": { "2026-05": { "value": 210, "source": "indec" } },
         "accounts": [account(1, "loan", "ARS"), account(2, "loan", "USD"), account(3, "own", "ARS")] });
     let mut app = App::default();
@@ -187,6 +187,17 @@ fn settled_accounts_are_archived_until_they_move_again() {
     assert_eq!(archived(&mut app), true);
     add(&mut app, "2026-06-03", "loan", "50");
     assert_eq!(archived(&mut app), false);
+}
+
+#[test]
+fn opens_files_from_before_the_rename() {
+    let mut app = app();
+    add(&mut app, "2026-06-01", "loan", "100");
+    let text = app.respond(&json!({ "op": "file" }).to_string())["text"].as_str().unwrap().to_string();
+    let old = text.replace("PonteContable", "ContablePon");
+    assert_ne!(old, text);
+    assert_eq!(app.respond(&json!({ "op": "load", "text": old }).to_string()), json!({}));
+    assert_eq!(app.respond(&json!({ "op": "file" }).to_string())["text"], text);
 }
 
 #[test]
@@ -281,7 +292,7 @@ fn file_round_trips_and_rejects_foreign_ones() {
 
     for (from, to) in [
         ("\"version\": 1", "\"version\": 2"),
-        ("ContablePon", "Otra"),
+        ("PonteContable", "Otra"),
         ("2026-06-01", "2026-06-31"),
         ("1055", "999999999999999999"),
         ("\"moves\"", "\"moves\": 3, \"x\""),
@@ -320,7 +331,7 @@ fn exports_csv_and_summary() {
 
 #[test]
 fn future_moves_do_not_get_future_inflation() {
-    let text = json!({ "app": "ContablePon", "version": 1,
+    let text = json!({ "app": "PonteContable", "version": 1,
         "rates": { "2026-06": { "value": 200, "source": "manual" } },
         "accounts": [{ "id": 1, "name": "Ana", "moves": [
             { "id": 1, "date": "2026-06-10", "currency": "ARS", "kind": "loan", "amount": 100 },

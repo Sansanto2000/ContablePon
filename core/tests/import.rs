@@ -1,4 +1,4 @@
-use contablepon_core::{import, App};
+use pontecontable_core::{import, App};
 use serde_json::{json, Value};
 
 const TODAY: &str = "2026-06-15";

@@ -106,7 +106,7 @@ function render() {
   // Se ocultan cuando no sirven: el foco no puede quedar en un botón que ya no está.
   if (focused?.disabled) $("#menu-open").focus();
   document.body.dataset.screen = !accounts.length ? "empty" : state.account == null ? "list" : "account";
-  document.title = state.account == null ? "ContablePon" : `${currentAccount().name} · ContablePon`;
+  document.title = state.account == null ? "PonteContable" : `${currentAccount().name} · PonteContable`;
   $("#side").hidden = !accounts.length;
   keepFocus(() => {
     $("#side").replaceChildren(...(accounts.length ? sidebar() : []));
@@ -172,7 +172,7 @@ h("span", { class: "sums" },
 
 /** Sin cuentas, con o sin un archivo abierto, se ve lo mismo. `before` va arriba de las opciones. */
 const startScreen = (notice, ...before) => h("div", { class: "welcome" },
-  h("h1", { class: "sr" }, "ContablePon"),
+  h("h1", { class: "sr" }, "PonteContable"),
   notice && h("p", { class: "notice" }, icon("alert"), notice),
   h("div", { class: "stack" }, before,
     h("button", { class: !before.length && "primary", onclick: actions.add }, NEW_ACCOUNT.loan),
@@ -343,7 +343,7 @@ function shareDialog() {
 }
 
 function exportCsv(account = null) {
-  const name = account ? currentAccount().name.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") : "contablepon";
+  const name = account ? currentAccount().name.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") : "pontecontable";
   download(`${name}-${today()}.csv`, core.ask("csv", { today: today(), account }).text, "text/csv");
 }
 
@@ -417,7 +417,7 @@ function paintSaveState({ state: status, name, linked }) {
 /** Pantalla de inicio, todavía sin datos. */
 function welcome(found = {}) {
   document.body.dataset.screen = "start";
-  document.title = "ContablePon";
+  document.title = "PonteContable";
   $("#side").hidden = true;
   $("#tools").hidden = true;
   const stack = [];
@@ -500,5 +500,5 @@ async function start() {
 
 start().catch((error) => {
   console.error(error);
-  $("#main").replaceChildren(h("p", { class: "notice" }, `No pude iniciar ContablePon: ${error.message}`));
+  $("#main").replaceChildren(h("p", { class: "notice" }, `No pude iniciar PonteContable: ${error.message}`));
 });

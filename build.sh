@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Compila el núcleo Rust y arma dist/contablepon.html.
+# Compila el núcleo Rust y arma dist/pontecontable.html.
 set -eu
 cd "$(dirname "$0")"
 rustup target list --installed | grep -q wasm32-unknown-unknown || rustup target add wasm32-unknown-unknown

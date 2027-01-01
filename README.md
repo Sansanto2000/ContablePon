@@ -1,4 +1,4 @@
-# ContablePon
+# PonteContable
 
 Llevá la cuenta de lo que prestás y te devuelven, en pesos y en dólares, con la inflación al día.
 
@@ -6,15 +6,15 @@ Llevá la cuenta de lo que prestás y te devuelven, en pesos y en dólares, con 
 
 ## Usar
 
-Descargá `dist/contablepon.html` y abrilo con doble clic. No hay que instalar nada.
+Descargá `dist/pontecontable.html` y abrilo con doble clic. No hay que instalar nada.
 
 Conviene Chrome o Edge: ahí la app guarda sola en tu archivo. En Firefox y Safari hay que descargar una copia para guardar.
 
 ## Tus datos
 
-Están en un archivo `.contablepon` de tu computadora, y en una copia de recuperación dentro del navegador. **No van a GitHub ni a ningún servidor.** La app solo sale a internet para descargar los índices de inflación, y una política de seguridad le impide comunicarse con cualquier otro sitio.
+Están en un archivo `.pontecontable` de tu computadora, y en una copia de recuperación dentro del navegador. **No van a GitHub ni a ningún servidor.** La app solo sale a internet para descargar los índices de inflación, y una política de seguridad le impide comunicarse con cualquier otro sitio.
 
-El archivo es JSON legible. Hacele una copia de seguridad como a cualquier documento.
+Los archivos `.contablepon`, de cuando la app se llamaba ContablePon, se abren igual. El archivo es JSON legible. Hacele una copia de seguridad como a cualquier documento.
 
 ## Qué hace
 
@@ -68,7 +68,7 @@ Cada movimiento puede ser de hasta $ 1 billón, y los saldos se muestran exactos
 Requiere Rust (con `rustup`) y Python 3.
 
 ```sh
-./build.sh                                        # genera dist/contablepon.html
+./build.sh                                        # genera dist/pontecontable.html
 cargo test --manifest-path core/Cargo.toml        # pruebas del núcleo
 node tests/ui.js                                  # pruebas en navegador (requiere Playwright)
 ```

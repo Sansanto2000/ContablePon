@@ -11,7 +11,7 @@ El repositorio es público. Nunca subas datos reales: ni nombres, ni importes, n
 - Las reglas van en `core/`; `web/` solo muestra lo que el núcleo responde.
 - Los textos del usuario se insertan como nodos de texto, nunca como HTML.
 - Si cambia el formato del archivo, los anteriores se tienen que seguir abriendo.
-- `dist/contablepon.html` se versiona: corré `./build.sh` antes de cada commit que toque `core/` o `web/`.
+- `dist/pontecontable.html` se versiona: corré `./build.sh` antes de cada commit que toque `core/` o `web/`.
 
 ## Formato de los commits
 

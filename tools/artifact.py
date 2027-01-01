@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Arma una versión de dist/contablepon.html para publicar como artefacto de Claude: artifact.py <salida.html>
+"""Arma una versión de dist/pontecontable.html para publicar como artefacto de Claude: artifact.py <salida.html>
 
 Ahí la página no puede pedir nada a internet ni escribir archivos. Lleva los índices del día en que se arma,
 abre los archivos con el selector común y los guarda con la descarga que ofrece Claude.
@@ -7,7 +7,7 @@ abre los archivos con el selector común y los guarda con la descarga que ofrece
 import json, pathlib, re, sys, urllib.request
 
 web = pathlib.Path(__file__).resolve().parent.parent
-html = (web / "dist/contablepon.html").read_text("utf-8")
+html = (web / "dist/pontecontable.html").read_text("utf-8")
 
 
 def fetch(name):
@@ -50,7 +50,7 @@ window.print = () => toast("Para imprimir, usá la app descargada.");
 """
 html, removed = re.subn(r"<!-- La app solo.*?-->\n<meta http-equiv=.*?>\n", "", html, flags=re.S)
 assert removed == 1
-html = swap(html, "<title>ContablePon</title>\n", """<title>ContablePon</title>
+html = swap(html, "<title>PonteContable</title>\n", """<title>PonteContable</title>
 <meta name="claude:search" content="App para llevar la cuenta de préstamos en pesos y dólares por persona, con ajuste mensual por inflación. Se abre un archivo propio o se empieza de cero, se cargan movimientos y se ven saldos y un gráfico.">
 """)
 html = swap(html, '<a class="skip"', before + '<a class="skip"')

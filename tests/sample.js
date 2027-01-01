@@ -9,7 +9,7 @@ module.exports = (now = new Date()) => {
   let id = 0;
   const move = (back, date, kind, pesos, note, category = "", method = null, currency = "ARS") =>
     ({ id: ++id, date: day(back, date), currency, kind, amount: Math.round(pesos * 100), note, category, method });
-  return JSON.stringify({ app: "ContablePon", version: 1, accounts: [
+  return JSON.stringify({ app: "PonteContable", version: 1, accounts: [
     { id: 1, name: "Lucía", kind: "loan", moves: [
       move(9, 4, "opening", 180000, ""), move(8, 12, "loan", 65000, "Supermercado", "Alimentos", "transfer"),
       move(7, 20, "repayment", -40000, "", "", "cash"), move(5, 3, "loan", 120000, "Arreglo del auto", "Servicios", "transfer"),

@@ -7,7 +7,9 @@ use std::collections::{BTreeMap, HashSet};
 
 /// Versión del formato. Subirla solo si un archivo nuevo deja de poder leerse con una app anterior.
 pub const VERSION: u32 = 1;
-const APP: &str = "ContablePon";
+const APP: &str = "PonteContable";
+/// Nombre anterior de la app: sus archivos se siguen abriendo.
+const OLD_APP: &str = "ContablePon";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "UPPERCASE")]
@@ -139,15 +141,18 @@ impl Book {
             app: String,
             version: u32,
         }
-        let not_ours = "El archivo no es de ContablePon o está dañado.";
+        let not_ours = "El archivo no es de PonteContable o está dañado.";
         let header: Header = serde_json::from_str(text).map_err(|_| not_ours)?;
-        if header.app != APP {
+        if header.app != APP && header.app != OLD_APP {
             return Err(not_ours.into());
         }
         if header.version > VERSION {
-            return Err("El archivo es de una versión más nueva de ContablePon. Actualizá la app para abrirlo.".into());
+            return Err(
+                "El archivo es de una versión más nueva de PonteContable. Actualizá la app para abrirlo.".into()
+            );
         }
         let mut book: Self = serde_json::from_str(text).map_err(|e| format!("El archivo está dañado: {e}"))?;
+        book.app = APP.into();
         book.version = VERSION;
         book.check()?;
         for account in &mut book.accounts {

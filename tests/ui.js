@@ -1,4 +1,4 @@
-// Prueba en navegador de dist/contablepon.html. Requiere Playwright: `node tests/ui.js`.
+// Prueba en navegador de dist/pontecontable.html. Requiere Playwright: `node tests/ui.js`.
 // La inflación se simula para que el resultado no dependa de internet; el archivo es uno real,
 // en el sistema privado del navegador, porque el cuadro de archivos no se puede automatizar.
 
@@ -9,7 +9,7 @@ const http = require("node:http");
 const path = require("node:path");
 const sampleBook = require("./sample.js");
 
-const PAGE = path.join(__dirname, "../dist/contablepon.html");
+const PAGE = path.join(__dirname, "../dist/pontecontable.html");
 const NOW = new Date("2026-06-15T12:00:00");
 const OFFICIAL = { data: [["2026-01-01", 0.0288], ["2026-02-01", 0.029], ["2026-03-01", 0.034], ["2026-04-01", 0.026]] };
 const BACKUP = [{ fecha: "2026-04-30", valor: 9 }, { fecha: "2026-05-31", valor: 2.1 }];
@@ -56,7 +56,7 @@ class App {
     await page.route("https://apis.datos.gob.ar/**", serve(OFFICIAL));
     await page.route("https://api.argentinadatos.com/**", serve(BACKUP));
     await page.addInitScript(() => {
-      const file = async () => (await navigator.storage.getDirectory()).getFileHandle("mis datos.contablepon", { create: true });
+      const file = async () => (await navigator.storage.getDirectory()).getFileHandle("mis datos.pontecontable", { create: true });
       // Los archivos privados no piden permiso y no tienen estos métodos.
       FileSystemFileHandle.prototype.queryPermission ??= async () => "granted";
       FileSystemFileHandle.prototype.requestPermission ??= async () => "granted";
@@ -266,7 +266,7 @@ const tests = {
     await app.account("Ana");
     await app.click("Guardar en un archivo");
     await app.saved();
-    await page.evaluate(async () => (await navigator.storage.getDirectory()).removeEntry("mis datos.contablepon"));
+    await page.evaluate(async () => (await navigator.storage.getDirectory()).removeEntry("mis datos.pontecontable"));
     await app.add("Presté", "100");
     await page.waitForSelector("#save-state:has-text('No pude guardar')");
     app.errors.length = 0;
@@ -352,13 +352,13 @@ const tests = {
     await app.saved();
     await page.addInitScript(() => { FileSystemFileHandle.prototype.queryPermission = async () => "prompt"; });
     await page.reload();
-    await app.click("Seguir con mis datos.contablepon");
+    await app.click("Seguir con mis datos.pontecontable");
     await app.saved();
     assert.equal(await app.text("main h1"), "Ana");
     // Si el archivo dejó de servir, tiene que explicarlo.
     await app.overwrite("roto");
     await page.reload();
-    await app.click("Seguir con mis datos.contablepon");
+    await app.click("Seguir con mis datos.pontecontable");
     await page.waitForSelector(".welcome .notice:has-text('No pude abrir')");
     app.errors.length = 0;
   },

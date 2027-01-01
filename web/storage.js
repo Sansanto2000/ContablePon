@@ -4,8 +4,9 @@
 // Sin esa API (Firefox, Safari) el archivo se descarga cuando el usuario guarda.
 
 const storage = (() => {
-  const EXTENSION = ".contablepon";
-  const TYPES = [{ description: "Datos de ContablePon", accept: { "application/json": [EXTENSION, ".json"] } }];
+  const EXTENSION = ".pontecontable";
+  const OLD_EXTENSION = ".contablepon"; // De cuando la app se llamaba ContablePon.
+  const TYPES = [{ description: "Datos de PonteContable", accept: { "application/json": [EXTENSION, OLD_EXTENSION, ".json"] } }];
   const canWrite = "showSaveFilePicker" in window;
   const WAIT = 500;
 
@@ -23,6 +24,7 @@ const storage = (() => {
   // ---- Copia de recuperación (IndexedDB) ----
 
   const db = new Promise((resolve) => {
+    // Conserva el nombre anterior de la app: con otro se perderían las copias ya guardadas.
     const request = indexedDB.open("contablepon", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("kv");
     request.onsuccess = () => resolve(request.result);
@@ -89,7 +91,7 @@ const storage = (() => {
       if (file.lastModified !== modified) {
         const theirs = await file.text();
         if (theirs !== text && modified) {
-          if (await askConflict(`«${name}» cambió fuera de ContablePon.`, undefined, "La del archivo") === "theirs") {
+          if (await askConflict(`«${name}» cambió fuera de PonteContable.`, undefined, "La del archivo") === "theirs") {
             onReplace(theirs); // Si está dañado, falla acá y lo de pantalla sigue pendiente.
             modified = file.lastModified;
             dirty = false;
@@ -247,7 +249,7 @@ const storage = (() => {
         await settle();
         return openHandle(picked);
       }
-      const file = await pickFile(`${EXTENSION},.json,application/json`);
+      const file = await pickFile(`${EXTENSION},${OLD_EXTENSION},.json,application/json`);
       if (!file) return;
       const text = await file.text();
       core.ask("load", { text });
@@ -262,14 +264,14 @@ const storage = (() => {
     /** Guarda; la primera vez, o con `pick`, pregunta dónde. */
     async save({ pick = !handle } = {}) {
       if (!canWrite) {
-        name ||= `contablepon${EXTENSION}`;
+        name ||= `pontecontable${EXTENSION}`;
         download(name, core.ask("file").text, "application/json");
         dirty = false;
         await saveDraft();
         return notify();
       }
       if (pick) {
-        await link(await showSaveFilePicker({ types: TYPES, suggestedName: name || `contablepon${EXTENSION}` }));
+        await link(await showSaveFilePicker({ types: TYPES, suggestedName: name || `pontecontable${EXTENSION}` }));
         modified = 0; // El diálogo del sistema ya confirmó que se puede pisar.
       }
       dirty = true;
