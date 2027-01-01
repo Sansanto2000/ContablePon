@@ -229,6 +229,17 @@ const storage = (() => {
       notify();
     },
 
+    /** Deja de usar el archivo y olvida la copia del navegador. */
+    async close() {
+      await settle();
+      clearTimeout(timer);
+      await drafting.catch(() => {});
+      await unlink();
+      await kv("readwrite", (store) => store.delete("draft"));
+      orphan = dirty = false;
+      stamp = null;
+    },
+
     async open() {
       if (canWrite) {
         const [picked] = await showOpenFilePicker({ types: TYPES });

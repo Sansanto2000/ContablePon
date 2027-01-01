@@ -77,6 +77,7 @@ function show(id, currency, { replace = false } = {}) {
 }
 function showFromHash() {
   if (!state.view) return;
+  if (!state.view.accounts.length) return actions.home();
   const id = +location.hash.match(/^#cuenta-(\d+)$/)?.[1];
   show(state.view.accounts.some((a) => a.id === id) ? id : null);
 }
@@ -174,7 +175,8 @@ const emptyMain = () => [h("div", { class: "welcome" },
   h("p", {}, "Una cuenta es una persona o un proyecto. Después le cargás lo que prestaste y lo que te devolvieron."),
   h("div", { class: "stack" },
     h("button", { class: "primary", onclick: () => accountDialog() }, "Nueva cuenta"),
-    h("button", { class: "link", onclick: actions.import }, "Importar una planilla")))];
+    h("button", { class: "link", onclick: actions.import }, "Importar una planilla"),
+    h("button", { class: "link", onclick: actions.home }, "Volver")))];
 
 function accountScreen() {
   const account = currentAccount();
@@ -357,10 +359,10 @@ async function attempt(task) {
   }
 }
 
-async function begin(text) {
+async function begin() {
   await storage.settle();
-  if (text) core.ask("load", { text });
-  else core.ask("new");
+  if (!state.view) history.pushState(null, ""); // «Atrás» vuelve al inicio.
+  core.ask("new");
   Object.assign(state, { account: null, currency: "ARS" });
   render();
   await storage.fresh();
@@ -384,6 +386,17 @@ const actions = {
     if (!await canDiscard()) return;
     await begin();
     accountDialog();
+  }),
+  /** Cierra los datos y vuelve a la pantalla de inicio. */
+  home: () => attempt(async () => {
+    if (!await canDiscard()) return;
+    await storage.close();
+    document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
+    hideToast();
+    Object.assign(state, { view: null, account: null, query: "" });
+    history.replaceState(null, "", "#");
+    welcome();
+    $("#main").focus();
   }),
   import: () => attempt(async () => {
     const file = await pickFile(".xlsx");
@@ -414,7 +427,12 @@ function paintSaveState({ state: status, name, linked }) {
   box.replaceChildren(...texts[status]);
 }
 
-function welcome(found) {
+/** Pantalla de inicio, todavía sin datos. */
+function welcome(found = {}) {
+  document.body.dataset.screen = "start";
+  document.title = "ContablePon";
+  $("#side").hidden = true;
+  $("#tools").hidden = true;
   const stack = [];
   const main = (label, task) => stack.push(h("button", { class: "primary", onclick: () => attempt(task) }, label));
   if (found.kind === "permission") {
@@ -428,45 +446,13 @@ function welcome(found) {
     main("Recuperar la última copia", async () => { await storage.recover(); updateRates(); });
   }
   const first = !stack.length;
-  stack.push(
-    h("button", { class: first && "primary", onclick: actions.new }, "Empezar de cero"),
-    h("button", { onclick: actions.open }, "Abrir mi archivo"));
-  const others = first && h("p", { class: "others" },
-    h("button", { class: "link", onclick: actions.import }, "Importar una planilla"),
-    h("button", { class: "link", onclick: () => attempt(async () => { if (await canDiscard()) await begin(sampleBook()); }) }, "Ver un ejemplo"));
   $("#main").replaceChildren(h("div", { class: "welcome" },
-    h("h1", {}, first ? "Llevá la cuenta de lo que prestás" : "Hola de nuevo"),
-    found.kind === "failed"
-      ? h("p", { class: "notice" }, icon("alert"), `No pude abrir ${found.name}. ${found.message}`)
-      : h("p", {}, "Pesos y dólares por persona, con la inflación al día. Tus datos quedan en un archivo de tu computadora."),
-    h("div", { class: "stack" }, stack), others));
-}
-
-/** Datos inventados, relativos a la fecha de hoy. */
-function sampleBook() {
-  const day = (back, date) => {
-    const now = new Date();
-    const month = new Date(now.getFullYear(), now.getMonth() - back, 1);
-    const last = back ? 28 : now.getDate();
-    return `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}-${String(Math.min(date, last)).padStart(2, "0")}`;
-  };
-  let id = 0;
-  const move = (back, date, kind, pesos, note, category = "", method = null, currency = "ARS") =>
-    ({ id: ++id, date: day(back, date), currency, kind, amount: Math.round(pesos * 100), note, category, method });
-  return JSON.stringify({ app: "ContablePon", version: 1, accounts: [
-    { id: 1, name: "Lucía", kind: "loan", indexed: true, moves: [
-      move(9, 4, "opening", 180000, ""), move(8, 12, "loan", 65000, "Supermercado", "Alimentos", "transfer"),
-      move(7, 20, "repayment", -40000, "", "", "cash"), move(5, 3, "loan", 120000, "Arreglo del auto", "Servicios", "transfer"),
-      move(3, 15, "loan", 32500, "Zapatillas", "Ropa", "transfer"), move(2, 9, "repayment", -90000, "Primera parte", "", "transfer"),
-      move(0, 2, "loan", 18900, "Farmacia", "Salud", "cash"),
-      move(6, 10, "loan", 300, "Pasaje", "Transporte", "cash", "USD"), move(1, 10, "repayment", -100, "", "", "cash", "USD")] },
-    { id: 2, name: "Obra del patio", kind: "loan", indexed: true, moves: [
-      move(4, 5, "loan", 850000, "Anticipo albañil", "Servicios", "transfer"), move(4, 18, "loan", 410000, "Cemento y arena", "Materiales", "transfer"),
-      move(2, 22, "loan", 275000, "Pintura", "Materiales", "cash"), move(1, 6, "adjust", -4200, "Vuelto")] },
-    { id: 3, name: "Bruno", kind: "loan", indexed: false, moves: [move(1, 14, "repayment", -25000, "Me pagó la cena", "Alimentos", "transfer")] },
-    { id: 4, name: "Ahorros", kind: "own", indexed: false, moves: [
-      move(6, 1, "opening", 1200, "", "", null, "USD"), move(3, 8, "loan", 200, "Compra", "", "cash", "USD")] },
-  ] });
+    h("h1", { class: "sr" }, "ContablePon"),
+    found.kind === "failed" && h("p", { class: "notice" }, icon("alert"), `No pude abrir ${found.name}. ${found.message}`),
+    h("div", { class: "stack" }, stack,
+      h("button", { class: first && "primary", onclick: actions.new }, "Empezar de cero"),
+      h("button", { onclick: actions.open }, "Abrir mi archivo"),
+      first && h("button", { class: "link", onclick: actions.import }, "Importar una planilla"))));
 }
 
 // ---- Teclado ----
@@ -528,7 +514,7 @@ async function start() {
   await core.start();
   const found = await storage.start({ onState: paintSaveState, onReplace: replaceBook });
   if (found.kind !== "ready") return welcome(found);
-  showFromHash();
+  if (state.view.accounts.length) showFromHash();
   updateRates();
 }
 

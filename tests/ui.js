@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
+const sampleBook = require("./sample.js");
 
 const PAGE = path.join(__dirname, "../dist/contablepon.html");
 const SHEET = path.join(__dirname, "../core/tests/fixtures/planilla.xlsx");
@@ -81,6 +82,12 @@ class App {
   async fresh() {
     await this.click("Empezar de cero");
     await this.page.waitForSelector("dialog");
+  }
+  /** Abre un archivo con datos inventados. */
+  async sample() {
+    await this.overwrite(sampleBook(NOW));
+    await this.click("Abrir mi archivo");
+    await this.page.waitForSelector(".accounts");
   }
   async account(name) {
     if (!await this.page.locator("dialog").count()) await this.page.locator(".add-account").click();
@@ -232,7 +239,9 @@ const tests = {
     assert.equal(JSON.parse(await app.file()).accounts[0].moves.length, 3);
 
     // Empezar otro libro no puede tocar el archivo anterior.
-    await app.menu("Empezar de cero");
+    await app.menu("Volver al inicio");
+    await page.waitForSelector("main >> text=Importar una planilla");
+    await app.fresh();
     await page.waitForSelector("dialog:has-text('Nueva cuenta')");
     await page.keyboard.press("Escape");
     await page.waitForSelector("h1:text-is('Creá tu primera cuenta')");
@@ -259,7 +268,7 @@ const tests = {
 
   async "Atrás no queda atrapado"(app) {
     const { page } = app;
-    await app.click("Ver un ejemplo");
+    await app.sample();
     const entries = () => page.evaluate(() => history.length);
     const before = await entries();
     await page.click(".accounts a:has-text('Bruno')");
@@ -271,6 +280,37 @@ const tests = {
     await page.keyboard.press("Enter");
     assert.equal(await page.evaluate(() => document.activeElement.id), "main");
     assert.equal(await app.text("main h1"), "Bruno");
+  },
+
+  async "volver al inicio"(app) {
+    const { page } = app;
+    const start = () => page.waitForSelector("main >> text=Empezar de cero");
+    // Sin cuentas, con el botón o con «Atrás», aunque haya un diálogo abierto.
+    await app.fresh();
+    await page.keyboard.press("Escape");
+    await app.click("Volver");
+    await start();
+    await app.fresh();
+    await page.goBack();
+    await start();
+    assert.equal(await page.locator("dialog").count(), 0);
+
+    // Con datos solo en el navegador, avisa antes.
+    await app.fresh();
+    await app.account("Ana");
+    await app.menu("Volver al inicio");
+    await app.click("Cancelar");
+    assert.equal(await app.text("main h1"), "Ana");
+    await app.click("Guardar en un archivo");
+    await app.saved();
+    await app.menu("Volver al inicio");
+    await start();
+    assert.equal(await page.isVisible("#side"), false);
+    assert.equal(await page.isVisible("#save-state"), false);
+    await page.reload();
+    await start();
+    await app.click("Abrir mi archivo");
+    await page.waitForSelector("h1:text-is('Ana')");
   },
 
   async "archivo dañado"(app) {
@@ -410,7 +450,7 @@ const tests = {
 
   async "buscar, filtrar, exportar y compartir"(app) {
     const { page } = app;
-    await app.click("Ver un ejemplo");
+    await app.sample();
     await page.keyboard.press("/");
     await page.keyboard.type("FARMÁCIA");
     assert.equal(await page.locator(".moves .line").count(), 1);
@@ -431,7 +471,7 @@ const tests = {
 
   async "solo con teclado"(app) {
     const { page } = app;
-    await app.click("Ver un ejemplo");
+    await app.sample();
     const active = () => page.evaluate(() => document.activeElement.dataset.key ?? document.activeElement.className);
     await page.focus("[data-key=tile-ARS]");
     await page.keyboard.press("ArrowRight");
@@ -458,7 +498,7 @@ const tests = {
   async "celular"(app) {
     const { page } = app;
     await page.setViewportSize({ width: 360, height: 740 });
-    await app.click("Ver un ejemplo");
+    await app.sample();
     await page.waitForSelector("#side .accounts");
     assert.equal(await page.isVisible("#main"), false);
     await page.click(".accounts a:has-text('Obra')");
