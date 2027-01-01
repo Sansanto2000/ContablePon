@@ -130,6 +130,13 @@ const tests = {
     assert.equal(await page.locator("#side").isVisible(), false);
     assert.equal(await page.locator("#save-state").isVisible(), false);
     await app.click("Nueva cuenta");
+    await page.click("dialog .more summary");
+    const hint = page.getByText("Un fondo propio, como tus ahorros");
+    assert.equal(await hint.isVisible(), false);
+    await page.check("[name=kind][value=own]");
+    assert.equal(await hint.isVisible(), true);
+    await page.check("[name=kind][value=loan]");
+    assert.equal(await hint.isVisible(), false);
     await app.account("Ana");
     assert.equal(await page.getByRole("button", { name: "Nueva cuenta" }).count(), 1);
     await app.add("Presté", "1.000", { note: "Compra", date: "2026-03-31" });

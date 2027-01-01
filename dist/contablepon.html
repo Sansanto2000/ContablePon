@@ -217,6 +217,7 @@ dialog > :last-child { padding-bottom: 20px; }
 .choice label { position: relative; flex: 1 1 auto; }
 .choice input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .choice span { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 6px 12px; border: 1px solid var(--edge); border-radius: 10px; font-size: .9375rem; }
+.choice:not(:has([value="own"]:checked)) + .own { display: none; }
 .choice .ico { width: 24px; height: 24px; color: var(--muted); }
 .choice input:checked + span .ico { color: var(--accent); }
 .choice input:hover + span { background: var(--hover); }
@@ -1056,7 +1057,7 @@ function accountDialog(account) {
     field("Nombre", h("input", { name: "name", maxlength: 60, required: true, value: account?.name ?? "", autocomplete: "off", placeholder: "Una persona o un proyecto" })),
     more("Más opciones", Boolean(account),
       choice("Qué es", "kind", [["loan", "Terceros", "person"], ["own", "Fondo propio", "savings"]], kind),
-      h("p", { class: "hint" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben ni se ajusta por inflación."),
+      h("p", { class: "hint own", role: "status" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben ni se ajusta por inflación."),
       field("Nota", h("input", { name: "note", maxlength: 200, value: account?.note ?? "", autocomplete: "off" }))),
     h("div", { class: "actions" },
       account && h("button", { type: "button", class: "danger", onclick: remove }, "Borrar"),

@@ -106,7 +106,7 @@ function accountDialog(account) {
     field("Nombre", h("input", { name: "name", maxlength: 60, required: true, value: account?.name ?? "", autocomplete: "off", placeholder: "Una persona o un proyecto" })),
     more("Más opciones", Boolean(account),
       choice("Qué es", "kind", [["loan", "Terceros", "person"], ["own", "Fondo propio", "savings"]], kind),
-      h("p", { class: "hint" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben ni se ajusta por inflación."),
+      h("p", { class: "hint own", role: "status" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben ni se ajusta por inflación."),
       field("Nota", h("input", { name: "note", maxlength: 200, value: account?.note ?? "", autocomplete: "off" }))),
     h("div", { class: "actions" },
       account && h("button", { type: "button", class: "danger", onclick: remove }, "Borrar"),
