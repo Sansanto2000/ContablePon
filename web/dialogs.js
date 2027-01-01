@@ -229,63 +229,6 @@ function categoriesDialog() {
   openDialog("Categorías", list);
 }
 
-/** Muestra qué hay en la planilla, qué errores tiene y a qué cuenta va cada hoja. */
-async function importDialog(file) {
-  core.readSheet(new Uint8Array(await file.arrayBuffer()));
-  await updateRates();
-  const { sheets, issues } = core.ask("import_preview", { today: today() });
-
-  const rows = sheets.map((sheet) => {
-    const use = h("input", { type: "checkbox", checked: true, "aria-label": `Importar ${sheet.title}` });
-    const name = h("input", { value: sheet.name, maxlength: 60, "aria-label": `Cuenta para ${sheet.title}` });
-    const difference = sheet.app_balance - sheet.sheet_balance;
-    const row = h("tr", {},
-      h("td", {}, use),
-      h("th", { scope: "row" }, sheet.title, h("small", {}, plural(sheet.moves, "movimiento", "movimientos"), sheet.archived && " · archivada", sheet.kind === "own" && " · fondo propio")),
-      h("td", {}, name),
-      h("td", { class: "num" }, money(sheet.sheet_balance, sheet.currency)),
-      h("td", { class: "num" }, money(sheet.app_balance, sheet.currency),
-        Math.abs(difference) > 1 && h("small", {}, signed(difference, sheet.currency))));
-    return { sheet, use, name, row };
-  });
-
-  const issueText = (issue) => [
-    `${issue.sheet}${issue.cell ? ` · ${issue.cell}` : ""}`,
-    issue.message + (issue.found ? ` Dice ${issue.found}${issue.expected && issue.expected !== issue.found ? `; debería decir ${issue.expected}` : ""}.` : ""),
-  ].map((text) => text.replaceAll("$ ", "$\u00a0"));
-  const report = () => navigator.clipboard.writeText(issues.map((issue) => `- ${issueText(issue).join(": ")}`).join("\n"))
-    .then(() => toast("Informe copiado."), () => toast("No pude copiar el informe."));
-
-  const form = h("form", { novalidate: true, class: "form" },
-    h("p", {}, "La planilla no se modifica. Las hojas que van a la misma cuenta se unen. Si la cuenta ya existe, se reemplazan sus movimientos en esa moneda."),
-    h("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": "Hojas encontradas" }, h("table", { class: "import" },
-      h("thead", {}, h("tr", {}, h("th", {}, h("span", { class: "sr" }, "Importar")), ["Hoja", "Cuenta"].map((t) => h("th", { scope: "col" }, t)),
-        ["Saldo en la planilla", "Saldo en la app"].map((t) => h("th", { scope: "col", class: "num" }, t)))),
-      h("tbody", {}, rows.map(({ row }) => row)))),
-    issues.length > 0 && h("details", { class: "more" },
-      h("summary", {}, plural(issues.length, "observación sobre la planilla", "observaciones sobre la planilla")),
-      h("ul", { class: "issues" }, issues.map(issueText).map(([where, what]) => h("li", {}, h("strong", {}, where), " ", what))),
-      h("button", { type: "button", onclick: report }, "Copiar informe")),
-    h("div", { class: "actions" }, h("span", { class: "grow" }), h("button", { type: "submit", class: "primary" }, "Importar")));
-
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    clearProblems(form);
-    const choices = rows.filter(({ use }) => use.checked).map(({ sheet, name }) => ({ title: sheet.title, name: name.value }));
-    try {
-      if (!choices.length) throw new Error("Elegí al menos una hoja.");
-      core.ask("import_apply", { choices });
-    } catch (error) {
-      return showProblem(form, error);
-    }
-    dialog.close();
-    changed();
-    show(state.view.accounts.find((a) => a.name.toLowerCase() === choices[0].name.trim().toLowerCase()).id);
-    toast("Planilla importada.", { label: "Deshacer", run: undo });
-  });
-  const { dialog } = openDialog("Importar planilla", form, { wide: true });
-}
-
 const SHORTCUTS = [
   ["N", "Presté"], ["D", "Me devolvieron"], ["/", "Buscar"], ["↑ ↓", "Moverse entre movimientos"], ["?", "Esta ayuda"],
   ["Ctrl Z", "Deshacer"], ["Ctrl Y", "Rehacer"], ["Ctrl S", "Guardar"],

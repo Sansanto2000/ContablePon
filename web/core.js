@@ -23,13 +23,5 @@ const core = (() => {
     },
     /** Lanza un Error con `field` si el núcleo rechaza el pedido. */
     ask: (op, data = {}) => send("handle", new TextEncoder().encode(JSON.stringify({ op, ...data }))),
-    readSheet(bytes) {
-      try {
-        return send("read_sheet", bytes);
-      } catch (error) {
-        if (error instanceof WebAssembly.RuntimeError) throw new Error("La planilla está dañada y no se puede leer.");
-        throw error;
-      }
-    },
   };
 })();

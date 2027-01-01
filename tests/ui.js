@@ -10,7 +10,6 @@ const path = require("node:path");
 const sampleBook = require("./sample.js");
 
 const PAGE = path.join(__dirname, "../dist/contablepon.html");
-const SHEET = path.join(__dirname, "../core/tests/fixtures/planilla.xlsx");
 const NOW = new Date("2026-06-15T12:00:00");
 const OFFICIAL = { data: [["2026-01-01", 0.0288], ["2026-02-01", 0.029], ["2026-03-01", 0.034], ["2026-04-01", 0.026]] };
 const BACKUP = [{ fecha: "2026-04-30", valor: 9 }, { fecha: "2026-05-31", valor: 2.1 }];
@@ -133,7 +132,6 @@ const tests = {
     await app.click("Nueva cuenta");
     await app.account("Ana");
     assert.equal(await page.getByRole("button", { name: "Nueva cuenta" }).count(), 1);
-    assert.equal(await page.getByText("Importar una planilla").count(), 0);
     await app.add("Presté", "1.000", { note: "Compra", date: "2026-03-31" });
     // 1000 · 1,034 · 1,026 · 1,021
     await page.waitForFunction(() => document.querySelector("[data-key=tile-ARS] strong").textContent.includes("1.083,16"));
@@ -240,7 +238,7 @@ const tests = {
 
     // Empezar otro libro no puede tocar el archivo anterior.
     await app.menu("Volver al inicio");
-    await page.waitForSelector("main >> text=Importar una planilla");
+    await page.waitForSelector("main >> text=Abrir mi archivo");
     await app.fresh();
     await page.waitForSelector("dialog:has-text('Nueva cuenta')");
     await page.keyboard.press("Escape");
@@ -293,7 +291,7 @@ const tests = {
     await app.fresh();
     await page.goBack();
     await start();
-    assert.equal(await page.locator("dialog").count(), 0);
+    await page.waitForSelector("dialog", { state: "detached" });
 
     // Con datos solo en el navegador, avisa antes.
     await app.fresh();
@@ -426,26 +424,6 @@ const tests = {
     await page.waitForTimeout(700);
     await app.saved();
     assert.match(await app.file(), /"2026-05": \{\s*"value": 300,\s*"source": "indec"/);
-  },
-
-  async "importar la planilla"(app) {
-    const { page } = app;
-    const picking = page.waitForEvent("filechooser");
-    await app.click("Importar una planilla");
-    await (await picking).setFiles(SHEET);
-    await page.click("dialog .more summary");
-    assert.equal(await page.locator(".issues li").count(), 9);
-    assert.match(await app.text(".issues"), /C6 La inflación se calcula sobre B4 en vez de B6/);
-    await app.click("Copiar informe");
-    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^- Inflación · B6: /);
-    await page.uncheck("[aria-label='Importar Obra']");
-    await app.click("Importar");
-    await page.waitForSelector("h1:text-is('Ana B.')");
-    assert.deepEqual([await app.balance(), await app.balance("USD")], ["$ 1.659,90", "US$ 200,00"]);
-    assert.equal(await page.locator("#side a:has-text('Obra')").count(), 0);
-    assert.equal(await page.locator("#side summary").innerText(), "Archivadas (1)");
-    await page.keyboard.press("Control+z");
-    await page.waitForSelector("h1:text-is('Creá tu primera cuenta')");
   },
 
   async "buscar, filtrar, exportar y compartir"(app) {

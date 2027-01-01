@@ -227,9 +227,6 @@ dialog > .actions { justify-content: flex-end; margin-top: 18px; }
 .scroll { max-height: 40vh; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
 .scroll th, .scroll td { padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); font-size: .8125rem; color: var(--muted); }
-.import small { display: block; }
-.import input:not([type="checkbox"]) { min-width: 150px; }
-.issues { display: grid; gap: 8px; padding-left: 20px; margin-bottom: 12px; }
 .category { display: flex; align-items: center; gap: 10px; }
 .category input { flex: 1; min-width: 0; }
 .category .hint { white-space: nowrap; min-width: 60px; text-align: right; }
@@ -354,14 +351,6 @@ const core = (() => {
     },
     /** Lanza un Error con `field` si el núcleo rechaza el pedido. */
     ask: (op, data = {}) => send("handle", new TextEncoder().encode(JSON.stringify({ op, ...data }))),
-    readSheet(bytes) {
-      try {
-        return send("read_sheet", bytes);
-      } catch (error) {
-        if (error instanceof WebAssembly.RuntimeError) throw new Error("La planilla está dañada y no se puede leer.");
-        throw error;
-      }
-    },
   };
 })();
 
@@ -1187,63 +1176,6 @@ function categoriesDialog() {
   openDialog("Categorías", list);
 }
 
-/** Muestra qué hay en la planilla, qué errores tiene y a qué cuenta va cada hoja. */
-async function importDialog(file) {
-  core.readSheet(new Uint8Array(await file.arrayBuffer()));
-  await updateRates();
-  const { sheets, issues } = core.ask("import_preview", { today: today() });
-
-  const rows = sheets.map((sheet) => {
-    const use = h("input", { type: "checkbox", checked: true, "aria-label": `Importar ${sheet.title}` });
-    const name = h("input", { value: sheet.name, maxlength: 60, "aria-label": `Cuenta para ${sheet.title}` });
-    const difference = sheet.app_balance - sheet.sheet_balance;
-    const row = h("tr", {},
-      h("td", {}, use),
-      h("th", { scope: "row" }, sheet.title, h("small", {}, plural(sheet.moves, "movimiento", "movimientos"), sheet.archived && " · archivada", sheet.kind === "own" && " · fondo propio")),
-      h("td", {}, name),
-      h("td", { class: "num" }, money(sheet.sheet_balance, sheet.currency)),
-      h("td", { class: "num" }, money(sheet.app_balance, sheet.currency),
-        Math.abs(difference) > 1 && h("small", {}, signed(difference, sheet.currency))));
-    return { sheet, use, name, row };
-  });
-
-  const issueText = (issue) => [
-    `${issue.sheet}${issue.cell ? ` · ${issue.cell}` : ""}`,
-    issue.message + (issue.found ? ` Dice ${issue.found}${issue.expected && issue.expected !== issue.found ? `; debería decir ${issue.expected}` : ""}.` : ""),
-  ].map((text) => text.replaceAll("$ ", "$\u00a0"));
-  const report = () => navigator.clipboard.writeText(issues.map((issue) => `- ${issueText(issue).join(": ")}`).join("\n"))
-    .then(() => toast("Informe copiado."), () => toast("No pude copiar el informe."));
-
-  const form = h("form", { novalidate: true, class: "form" },
-    h("p", {}, "La planilla no se modifica. Las hojas que van a la misma cuenta se unen. Si la cuenta ya existe, se reemplazan sus movimientos en esa moneda."),
-    h("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": "Hojas encontradas" }, h("table", { class: "import" },
-      h("thead", {}, h("tr", {}, h("th", {}, h("span", { class: "sr" }, "Importar")), ["Hoja", "Cuenta"].map((t) => h("th", { scope: "col" }, t)),
-        ["Saldo en la planilla", "Saldo en la app"].map((t) => h("th", { scope: "col", class: "num" }, t)))),
-      h("tbody", {}, rows.map(({ row }) => row)))),
-    issues.length > 0 && h("details", { class: "more" },
-      h("summary", {}, plural(issues.length, "observación sobre la planilla", "observaciones sobre la planilla")),
-      h("ul", { class: "issues" }, issues.map(issueText).map(([where, what]) => h("li", {}, h("strong", {}, where), " ", what))),
-      h("button", { type: "button", onclick: report }, "Copiar informe")),
-    h("div", { class: "actions" }, h("span", { class: "grow" }), h("button", { type: "submit", class: "primary" }, "Importar")));
-
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    clearProblems(form);
-    const choices = rows.filter(({ use }) => use.checked).map(({ sheet, name }) => ({ title: sheet.title, name: name.value }));
-    try {
-      if (!choices.length) throw new Error("Elegí al menos una hoja.");
-      core.ask("import_apply", { choices });
-    } catch (error) {
-      return showProblem(form, error);
-    }
-    dialog.close();
-    changed();
-    show(state.view.accounts.find((a) => a.name.toLowerCase() === choices[0].name.trim().toLowerCase()).id);
-    toast("Planilla importada.", { label: "Deshacer", run: undo });
-  });
-  const { dialog } = openDialog("Importar planilla", form, { wide: true });
-}
-
 const SHORTCUTS = [
   ["N", "Presté"], ["D", "Me devolvieron"], ["/", "Buscar"], ["↑ ↓", "Moverse entre movimientos"], ["?", "Esta ayuda"],
   ["Ctrl Z", "Deshacer"], ["Ctrl Y", "Rehacer"], ["Ctrl S", "Guardar"],
@@ -1439,7 +1371,6 @@ const emptyMain = () => [h("div", { class: "welcome" },
   h("p", {}, "Una cuenta es una persona o un proyecto. Después le cargás lo que prestaste y lo que te devolvieron."),
   h("div", { class: "stack" },
     h("button", { class: "primary", onclick: () => accountDialog() }, "Nueva cuenta"),
-    h("button", { class: "link", onclick: actions.import }, "Importar una planilla"),
     h("button", { class: "link", onclick: actions.home }, "Volver")))];
 
 function accountScreen() {
@@ -1662,15 +1593,6 @@ const actions = {
     welcome();
     $("#main").focus();
   }),
-  import: () => attempt(async () => {
-    const file = await pickFile(".xlsx");
-    if (!file) return;
-    if (!state.view) {
-      if (!await canDiscard()) return;
-      await begin();
-    }
-    await importDialog(file);
-  }),
   csv: () => exportCsv(),
   rates: ratesDialog,
   categories: categoriesDialog,
@@ -1715,8 +1637,7 @@ function welcome(found = {}) {
     found.kind === "failed" && h("p", { class: "notice" }, icon("alert"), `No pude abrir ${found.name}. ${found.message}`),
     h("div", { class: "stack" }, stack,
       h("button", { class: first && "primary", onclick: actions.new }, "Empezar de cero"),
-      h("button", { onclick: actions.open }, "Abrir mi archivo"),
-      first && h("button", { class: "link", onclick: actions.import }, "Importar una planilla"))));
+      h("button", { onclick: actions.open }, "Abrir mi archivo"))));
 }
 
 // ---- Teclado ----

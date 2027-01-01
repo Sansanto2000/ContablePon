@@ -22,7 +22,6 @@ El archivo es JSON legible. Hacele una copia de seguridad como a cualquier docum
 - Préstamos, devoluciones y ajustes, con medio de pago y categoría opcionales. Todo se puede editar y deshacer.
 - Inflación automática y evolución del saldo.
 - Un buscador que encuentra por detalle, tipo, medio, categoría, mes o importe.
-- Importa la planilla `.xlsx` de préstamos y avisa los errores que encuentra en ella, sin modificarla.
 - Exporta a CSV, imprime y arma un resumen para mandar.
 
 ## Cómo se calcula la inflación
@@ -47,7 +46,7 @@ La app no usa números de coma flotante (`double`) para los saldos, porque no re
 | Índices de inflación | **2** (2,25 %) |
 | Cálculo interno de los saldos | **12** |
 
-**Es seguro operar hasta 2 decimales.** Si escribís más, la app lo rechaza en lugar de redondear sin avisar; al importar una planilla, lo informa.
+**Es seguro operar hasta 2 decimales.** Si escribís más, la app lo rechaza en lugar de redondear sin avisar.
 
 La inflación compuesta genera fracciones de centavo. La app las conserva de un mes a otro con 12 decimales y redondea solo al mostrar, así que no se acumulan: en 30 años al 2 % mensual, el error es menor a una cienmilésima de centavo.
 

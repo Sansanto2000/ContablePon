@@ -175,7 +175,6 @@ const emptyMain = () => [h("div", { class: "welcome" },
   h("p", {}, "Una cuenta es una persona o un proyecto. Después le cargás lo que prestaste y lo que te devolvieron."),
   h("div", { class: "stack" },
     h("button", { class: "primary", onclick: () => accountDialog() }, "Nueva cuenta"),
-    h("button", { class: "link", onclick: actions.import }, "Importar una planilla"),
     h("button", { class: "link", onclick: actions.home }, "Volver")))];
 
 function accountScreen() {
@@ -398,15 +397,6 @@ const actions = {
     welcome();
     $("#main").focus();
   }),
-  import: () => attempt(async () => {
-    const file = await pickFile(".xlsx");
-    if (!file) return;
-    if (!state.view) {
-      if (!await canDiscard()) return;
-      await begin();
-    }
-    await importDialog(file);
-  }),
   csv: () => exportCsv(),
   rates: ratesDialog,
   categories: categoriesDialog,
@@ -451,8 +441,7 @@ function welcome(found = {}) {
     found.kind === "failed" && h("p", { class: "notice" }, icon("alert"), `No pude abrir ${found.name}. ${found.message}`),
     h("div", { class: "stack" }, stack,
       h("button", { class: first && "primary", onclick: actions.new }, "Empezar de cero"),
-      h("button", { onclick: actions.open }, "Abrir mi archivo"),
-      first && h("button", { class: "link", onclick: actions.import }, "Importar una planilla"))));
+      h("button", { onclick: actions.open }, "Abrir mi archivo"))));
 }
 
 // ---- Teclado ----
