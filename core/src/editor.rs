@@ -50,7 +50,6 @@ pub struct AccountInput {
     pub name: String,
     #[serde(default)]
     pub kind: AccountKind,
-    pub indexed: bool,
     #[serde(default)]
     pub archived: bool,
     #[serde(default)]
@@ -204,7 +203,6 @@ fn change(book: &mut Book, command: Command, today: Date) -> Result<Option<u32>,
             let id = book.next_account_id();
             let name = account_name(book, &input.name, id)?;
             let mut account = Account::new(id, name, input.kind);
-            account.indexed = input.indexed;
             account.note = clean(&input.note);
             book.accounts.push(account);
             return Ok(Some(id));
@@ -214,7 +212,6 @@ fn change(book: &mut Book, command: Command, today: Date) -> Result<Option<u32>,
             let account = book.account_mut(id).ok_or(NO_ACCOUNT)?;
             account.name = name;
             account.kind = input.kind;
-            account.indexed = input.indexed;
             account.archived = input.archived;
             account.note = clean(&input.note);
         }

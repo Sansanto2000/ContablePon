@@ -224,7 +224,6 @@ function accountScreen() {
         h("p", { class: "tags" },
           account.archived && h("span", { class: "tag" }, "Archivada"),
           account.kind === "own" && h("span", { class: "tag" }, "Fondo propio"),
-          account.kind === "loan" && !account.indexed && h("span", { class: "tag" }, "Sin inflación"),
           account.note)),
       h("button", { class: "icon", title: "Editar cuenta", "aria-label": "Editar cuenta", "data-key": "edit-account", onclick: () => accountDialog(account) }, icon("edit")),
       h("button", { class: "icon", title: "Compartir", "aria-label": "Compartir", "data-key": "share", onclick: shareDialog }, icon("share"))),

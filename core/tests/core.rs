@@ -32,7 +32,7 @@ fn input(day: &str, kind: &str, amount: &str) -> Value {
 /// Una cuenta «Ana» con índices de enero a mayo de 2026.
 fn app() -> App {
     let mut app = App::default();
-    assert_eq!(edit(&mut app, json!({ "do": "add_account", "input": { "name": "Ana", "indexed": true } }))["id"], 1);
+    assert_eq!(edit(&mut app, json!({ "do": "add_account", "input": { "name": "Ana" } }))["id"], 1);
     let official = json!([["2026-01", 2.88], ["2026-02", 2.9], ["2026-03", 3.4], ["2026-04", 2.6], ["2026-05", 2.1]]);
     ok(&mut app, json!({ "op": "rates", "official": official, "backup": [] }));
     app
@@ -141,18 +141,22 @@ fn unknown_months_are_pending_and_do_not_stop_the_rest() {
 }
 
 #[test]
-fn dollars_and_unindexed_accounts_are_not_adjusted() {
-    let mut app = app();
-    edit(
-        &mut app,
-        json!({ "do": "add_move", "account": 1, "input":
-        { "date": "2026-01-01", "currency": "USD", "kind": "loan", "amount": "100" } }),
+fn only_pesos_lent_are_adjusted() {
+    // Los archivos viejos podían tener el ajuste apagado: ya no se puede.
+    let account = |id: u32, kind: &str, currency: &str| {
+        json!({ "id": id, "name": id.to_string(), "kind": kind, "indexed": false, "moves": [
+            { "id": id, "date": "2026-05-10", "currency": currency, "kind": "loan", "amount": 10_000 }] })
+    };
+    let text = json!({ "app": "ContablePon", "version": 1,
+        "rates": { "2026-05": { "value": 210, "source": "indec" } },
+        "accounts": [account(1, "loan", "ARS"), account(2, "loan", "USD"), account(3, "own", "ARS")] });
+    let mut app = App::default();
+    ok(&mut app, json!({ "op": "load", "text": text.to_string() }));
+    let totals = view(&mut app, 1)["totals"].clone();
+    assert_eq!(
+        (&totals["owed_ars"], &totals["owed_usd"], &totals["own_ars"]),
+        (&json!(10_210), &json!(10_000), &json!(10_000))
     );
-    add(&mut app, "2026-01-01", "loan", "100");
-    edit(&mut app, json!({ "do": "update_account", "id": 1, "input": { "name": "Ana", "indexed": false } }));
-    let out = view(&mut app, 1);
-    assert_eq!(out["totals"]["owed_ars"], 10_000);
-    assert_eq!(out["totals"]["owed_usd"], 10_000);
 }
 
 #[test]
@@ -167,10 +171,7 @@ fn negative_balances_count_as_what_i_owe() {
 fn own_and_archived_accounts_stay_out_of_what_i_am_owed() {
     let mut app = app();
     add(&mut app, "2026-06-01", "loan", "100");
-    edit(
-        &mut app,
-        json!({ "do": "update_account", "id": 1, "input": { "name": "Ana", "kind": "own", "indexed": false } }),
-    );
+    edit(&mut app, json!({ "do": "update_account", "id": 1, "input": { "name": "Ana", "kind": "own" } }));
     let out = view(&mut app, 1);
     assert_eq!((&out["totals"]["owed_ars"], &out["totals"]["own_ars"]), (&json!(0), &json!(10_000)));
     edit(&mut app, json!({ "do": "archive_account", "id": 1, "archived": true }));
@@ -189,10 +190,7 @@ fn rejects_bad_input_and_says_where() {
     ] {
         assert_eq!(add(&mut app, day, kind, amount)["field"], field);
     }
-    assert_eq!(
-        edit(&mut app, json!({ "do": "add_account", "input": { "name": " ANA ", "indexed": true } }))["field"],
-        "name"
-    );
+    assert_eq!(edit(&mut app, json!({ "do": "add_account", "input": { "name": " ANA " } }))["field"], "name");
     assert_eq!(edit(&mut app, json!({ "do": "set_rate", "month": "2026-06", "value": "2" }))["field"], "month");
     assert_eq!(edit(&mut app, json!({ "do": "set_rate", "month": "2026-05", "value": "dos" }))["field"], "value");
     assert_eq!(edit(&mut app, json!({ "do": "set_rate", "month": "2026-05", "value": "2,217" }))["field"], "value");
@@ -203,7 +201,7 @@ fn rejects_bad_input_and_says_where() {
 #[test]
 fn edits_moves_between_dates_and_accounts() {
     let mut app = app();
-    edit(&mut app, json!({ "do": "add_account", "input": { "name": "Beto", "indexed": true } }));
+    edit(&mut app, json!({ "do": "add_account", "input": { "name": "Beto" } }));
     let first = add(&mut app, "2026-06-01", "loan", "10")["id"].clone();
     add(&mut app, "2026-06-01", "loan", "20");
     let amounts = |app: &mut App, id| -> Vec<i64> {
@@ -313,7 +311,7 @@ fn exports_csv_and_summary() {
 fn future_moves_do_not_get_future_inflation() {
     let text = json!({ "app": "ContablePon", "version": 1,
         "rates": { "2026-06": { "value": 200, "source": "manual" } },
-        "accounts": [{ "id": 1, "name": "Ana", "indexed": true, "moves": [
+        "accounts": [{ "id": 1, "name": "Ana", "moves": [
             { "id": 1, "date": "2026-06-10", "currency": "ARS", "kind": "loan", "amount": 100 },
             { "id": 2, "date": "2026-08-10", "currency": "ARS", "kind": "loan", "amount": 100 }] }] });
     let book = Book::from_json(&text.to_string()).unwrap();

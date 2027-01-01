@@ -72,9 +72,6 @@ pub struct Account {
     pub name: String,
     #[serde(default)]
     pub kind: AccountKind,
-    /// Si el saldo en pesos se actualiza por inflación.
-    #[serde(default)]
-    pub indexed: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub archived: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -127,8 +124,7 @@ impl Default for Book {
 
 impl Account {
     pub fn new(id: u32, name: String, kind: AccountKind) -> Self {
-        let indexed = kind == AccountKind::Loan;
-        Self { id, name, kind, indexed, archived: false, note: String::new(), moves: Vec::new() }
+        Self { id, name, kind, archived: false, note: String::new(), moves: Vec::new() }
     }
 
     /// Inserta respetando el orden por fecha, después de los del mismo día.

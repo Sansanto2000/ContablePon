@@ -61,7 +61,8 @@ pub fn ledger<'a>(account: &'a Account, currency: Currency, rates: &Rates, today
     let mut exact = Exact::default();
     let mut moves = account.moves.iter().filter(|m| m.currency == currency).peekable();
     let Some(mut month) = moves.peek().map(|m| m.date.month()) else { return out };
-    let indexed = account.indexed && currency == Currency::Ars;
+    // Lo que se presta se ajusta siempre; los fondos propios, no.
+    let indexed = account.kind == AccountKind::Loan && currency == Currency::Ars;
     let last = moves.clone().last().map_or(today, |m| m.date).max(today).month();
 
     loop {
@@ -110,7 +111,6 @@ pub struct Summary<'a> {
     pub name: &'a str,
     pub note: &'a str,
     pub kind: AccountKind,
-    pub indexed: bool,
     pub archived: bool,
     pub ars: i64,
     pub usd: i64,
@@ -129,7 +129,6 @@ pub fn summary<'a>(account: &'a Account, rates: &Rates, today: Date) -> Summary<
         name: &account.name,
         note: &account.note,
         kind: account.kind,
-        indexed: account.indexed,
         archived: account.archived,
         ars: ars.balance,
         usd: usd.balance,

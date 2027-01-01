@@ -26,7 +26,7 @@ El archivo es JSON legible. Hacele una copia de seguridad como a cualquier docum
 
 ## Cómo se calcula la inflación
 
-El día 1 de cada mes se aplica el índice del mes anterior al saldo en pesos con el que cerró, de forma compuesta. Lo cargado ese mismo día 1 se ajusta recién al mes siguiente. Los dólares no se ajustan, y se puede apagar por cuenta.
+El día 1 de cada mes se aplica el índice del mes anterior al saldo en pesos con el que cerró, de forma compuesta. Lo cargado ese mismo día 1 se ajusta recién al mes siguiente. Es automático y vale para todo lo prestado en pesos. Los dólares y los fondos propios no se ajustan.
 
 | Fuente | Uso |
 |---|---|

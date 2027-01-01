@@ -102,13 +102,11 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
 
 function accountDialog(account) {
   const kind = account?.kind ?? "loan";
-  const indexed = h("input", { type: "checkbox", name: "indexed", checked: account?.indexed ?? true });
   const form = h("form", { novalidate: true, class: "form" },
     field("Nombre", h("input", { name: "name", maxlength: 60, required: true, value: account?.name ?? "", autocomplete: "off", placeholder: "Una persona o un proyecto" })),
     more("Más opciones", Boolean(account),
       choice("Qué es", "kind", [["loan", "Préstamos"], ["own", "Fondo propio"]], kind),
-      h("p", { class: "hint" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben."),
-      h("label", { class: "check" }, indexed, "Actualizar los pesos por inflación"),
+      h("p", { class: "hint" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben ni se ajusta por inflación."),
       field("Nota", h("input", { name: "note", maxlength: 200, value: account?.note ?? "", autocomplete: "off" }))),
     h("div", { class: "actions" },
       account && h("button", { type: "button", class: "danger", onclick: remove }, "Borrar"),
@@ -116,15 +114,10 @@ function accountDialog(account) {
       h("span", { class: "grow" }),
       h("button", { type: "submit", class: "primary" }, account ? "Guardar" : "Crear cuenta")));
 
-  if (!account) {
-    form.addEventListener("change", (event) => {
-      if (event.target.name === "kind") indexed.checked = event.target.value === "loan";
-    });
-  }
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = formData(form);
-    const input = { name: data.name, kind: data.kind, note: data.note, indexed: data.indexed === "on", archived: account?.archived ?? false };
+    const input = { name: data.name, kind: data.kind, note: data.note, archived: account?.archived ?? false };
     try {
       clearProblems(form);
       const { id } = apply(account ? { do: "update_account", id: account.id, input } : { do: "add_account", input });
