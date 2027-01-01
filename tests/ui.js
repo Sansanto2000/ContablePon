@@ -212,7 +212,7 @@ const tests = {
     assert.match(await app.text(".problem"), /Ya hay una cuenta/);
   },
 
-  async "no deja escribir un tercer decimal"(app) {
+  async "importe: solo números y dos decimales"(app) {
     const { page } = app;
     await app.fresh();
     await app.account("Ana");
@@ -222,13 +222,22 @@ const tests = {
       return page.inputValue(`[name=${name}]`);
     };
     await page.keyboard.press("n");
-    for (const [text, expected] of [["1000,555", "1000,55"], ["1000.555", "1000.55"], ["1.500,999", "1.500,99"], ["1.234.567,89", "1.234.567,89"]]) {
+    for (const [text, expected] of [["1000,555", "1000,55"], ["1000.555", "1000.55"], ["1.500,999", "1.500,99"], ["abc", ""], ["1a5e0 0$", "1500"], ["-20", "-20"], ["5-,5,5", "5,55"], ["1.234.567,89", "1.234.567,89"]]) {
       assert.equal(await type("amount", text), expected);
     }
     // Se puede seguir corrigiendo la parte entera.
     await page.keyboard.press("Home");
     await page.keyboard.type("2");
     assert.equal(await page.inputValue("[name=amount]"), "21.234.567,89");
+    const paste = async (text) => {
+      await page.fill("[name=amount]", "7");
+      await page.focus("[name=amount]");
+      await page.keyboard.press("Control+a");
+      await page.evaluate((value) => document.execCommand("insertText", false, value), text);
+      return page.inputValue("[name=amount]");
+    };
+    assert.equal(await paste("US$ 1.500,50"), "1.500,50");
+    assert.equal(await paste("hola"), "7");
     assert.equal(await type("amount", "1000,555"), "1000,55");
     await app.click("Guardar");
     await page.waitForSelector("dialog", { state: "detached" });
@@ -236,7 +245,7 @@ const tests = {
 
     await app.menu("Inflación");
     await page.click("dialog .more summary");
-    assert.equal(await type("value", "2,255"), "2,25");
+    assert.equal(await type("value", "2x,255%"), "2,25");
   },
 
   async "guardar solo en el archivo y retomarlo"(app) {

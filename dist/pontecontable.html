@@ -481,16 +481,30 @@ function question(title, text, choices) {
   return closed;
 }
 
-// Con coma son decimales. Con punto, `1.500` son miles, pero `1500.555` no puede serlo.
-const EXTRA_DECIMAL = { amount: /,\d{3}|^\D*\d{4,}\.\d{3}$/, percent: /[.,]\d{3}/ };
+const NUMBER = {
+  // En un importe, la coma es decimal y el punto separa miles: `1.500` vale, pero `1500.555` no puede serlo.
+  amount: { shape: /^-?[\d.]*,?\d*$/, extraDecimal: /,\d{3}|^-?\d{4,}\.\d{3}$/ },
+  percent: { shape: /^-?\d*[.,]?\d*$/, extraDecimal: /[.,]\d{3}/ },
+};
 
-/** Al escribir, ignora la tecla que agregaría un tercer decimal. Lo pegado queda a la vista y lo valida el núcleo. */
-function limitDecimals(input, kind) {
+/**
+ * Ignora lo que no es un número y la tecla que agregaría un tercer decimal.
+ * Un pegado con decimales de más queda a la vista, y el núcleo lo rechaza: recortarlo cambiaría el importe sin avisar.
+ */
+function numeric(input, kind) {
+  const { shape, extraDecimal } = NUMBER[kind];
   let before;
-  input.addEventListener("beforeinput", () => { before = [input.value, input.selectionStart, input.selectionEnd]; });
+  const remember = () => { before = [input.value, input.selectionStart, input.selectionEnd]; };
+  remember();
+  input.addEventListener("beforeinput", remember);
   input.addEventListener("input", ({ inputType, data }) => {
+    if (!inputType?.startsWith("insert")) return remember();
     const typed = inputType === "insertCompositionText" || (inputType === "insertText" && data?.length === 1);
-    if (!typed || !before || !EXTRA_DECIMAL[kind].test(input.value)) return;
+    if (!typed) {
+      const clean = input.value.replace(/US\$|[$%\s]/gi, "").replace("−", "-"); // Pegado: «US$ 1.500,50».
+      if (clean !== input.value) input.value = clean;
+    }
+    if (shape.test(input.value) && !(typed && extraDecimal.test(input.value))) return remember();
     const [value, start, end] = before;
     input.value = value;
     input.setSelectionRange(start, end);
@@ -989,7 +1003,7 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
   const kindOf = (id) => accounts.find((a) => a.id === +id)?.kind ?? "loan";
   const start = item ?? { kind, currency, date: today(), note: "", category: "" };
 
-  const amount = limitDecimals(h("input", {
+  const amount = numeric(h("input", {
     name: "amount", inputmode: "decimal", autocomplete: "off", required: true, placeholder: "0,00", class: "amount",
     value: item ? editable(item.kind === "adjust" || item.kind === "opening" ? item.amount : Math.abs(item.amount)) : "",
   }), "amount");
@@ -1124,7 +1138,7 @@ function ratesDialog() {
 
   const month = h("select", { name: "month" }, MONTHS.map((name, i) => h("option", { value: i + 1, selected: i + 1 === last[1] }, capital(name))));
   const year = h("select", { name: "year" }, years.map((n) => h("option", { value: n, selected: n === last[0] }, n)));
-  const value = limitDecimals(h("input", { name: "value", inputmode: "decimal", autocomplete: "off", placeholder: "2,2" }), "percent");
+  const value = numeric(h("input", { name: "value", inputmode: "decimal", autocomplete: "off", placeholder: "2,2" }), "percent");
   const list = h("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": "Índices cargados" });
   const refresh = h("button", { type: "button", onclick: async () => {
     refresh.disabled = true;

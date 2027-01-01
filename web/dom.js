@@ -125,16 +125,30 @@ function question(title, text, choices) {
   return closed;
 }
 
-// Con coma son decimales. Con punto, `1.500` son miles, pero `1500.555` no puede serlo.
-const EXTRA_DECIMAL = { amount: /,\d{3}|^\D*\d{4,}\.\d{3}$/, percent: /[.,]\d{3}/ };
+const NUMBER = {
+  // En un importe, la coma es decimal y el punto separa miles: `1.500` vale, pero `1500.555` no puede serlo.
+  amount: { shape: /^-?[\d.]*,?\d*$/, extraDecimal: /,\d{3}|^-?\d{4,}\.\d{3}$/ },
+  percent: { shape: /^-?\d*[.,]?\d*$/, extraDecimal: /[.,]\d{3}/ },
+};
 
-/** Al escribir, ignora la tecla que agregaría un tercer decimal. Lo pegado queda a la vista y lo valida el núcleo. */
-function limitDecimals(input, kind) {
+/**
+ * Ignora lo que no es un número y la tecla que agregaría un tercer decimal.
+ * Un pegado con decimales de más queda a la vista, y el núcleo lo rechaza: recortarlo cambiaría el importe sin avisar.
+ */
+function numeric(input, kind) {
+  const { shape, extraDecimal } = NUMBER[kind];
   let before;
-  input.addEventListener("beforeinput", () => { before = [input.value, input.selectionStart, input.selectionEnd]; });
+  const remember = () => { before = [input.value, input.selectionStart, input.selectionEnd]; };
+  remember();
+  input.addEventListener("beforeinput", remember);
   input.addEventListener("input", ({ inputType, data }) => {
+    if (!inputType?.startsWith("insert")) return remember();
     const typed = inputType === "insertCompositionText" || (inputType === "insertText" && data?.length === 1);
-    if (!typed || !before || !EXTRA_DECIMAL[kind].test(input.value)) return;
+    if (!typed) {
+      const clean = input.value.replace(/US\$|[$%\s]/gi, "").replace("−", "-"); // Pegado: «US$ 1.500,50».
+      if (clean !== input.value) input.value = clean;
+    }
+    if (shape.test(input.value) && !(typed && extraDecimal.test(input.value))) return remember();
     const [value, start, end] = before;
     input.value = value;
     input.setSelectionRange(start, end);

@@ -20,7 +20,7 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
   const kindOf = (id) => accounts.find((a) => a.id === +id)?.kind ?? "loan";
   const start = item ?? { kind, currency, date: today(), note: "", category: "" };
 
-  const amount = limitDecimals(h("input", {
+  const amount = numeric(h("input", {
     name: "amount", inputmode: "decimal", autocomplete: "off", required: true, placeholder: "0,00", class: "amount",
     value: item ? editable(item.kind === "adjust" || item.kind === "opening" ? item.amount : Math.abs(item.amount)) : "",
   }), "amount");
@@ -155,7 +155,7 @@ function ratesDialog() {
 
   const month = h("select", { name: "month" }, MONTHS.map((name, i) => h("option", { value: i + 1, selected: i + 1 === last[1] }, capital(name))));
   const year = h("select", { name: "year" }, years.map((n) => h("option", { value: n, selected: n === last[0] }, n)));
-  const value = limitDecimals(h("input", { name: "value", inputmode: "decimal", autocomplete: "off", placeholder: "2,2" }), "percent");
+  const value = numeric(h("input", { name: "value", inputmode: "decimal", autocomplete: "off", placeholder: "2,2" }), "percent");
   const list = h("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": "Índices cargados" });
   const refresh = h("button", { type: "button", onclick: async () => {
     refresh.disabled = true;
