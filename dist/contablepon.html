@@ -400,6 +400,7 @@ const ICONS = {
   share: "M12 15V4M8 7l4-4 4 4M5 13v7h14v-7",
   more: "M5 12h.01M12 12h.01M19 12h.01",
   close: "M6 6l12 12M18 6 6 18",
+  folder: "M3 18.5v-13h6l2.5 3H19v3M3 18.5l3-7h16l-3 7z",
   person: "M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20.5a8 6.5 0 0 1 16 0z",
   savings: "M3 18.25h6a1.75 1.75 0 0 1 0 3.5H3a1.75 1.75 0 0 1 0-3.5zM15 18.25h6a1.75 1.75 0 0 1 0 3.5h-6a1.75 1.75 0 0 1 0-3.5zM4.75 12.25h6a1.75 1.75 0 0 1 0 3.5h-6a1.75 1.75 0 0 1 0-3.5zM14 10.5l2.5-3 2.25 2.25L22.5 4M18 3.5h4.75v4.75",
   alert: "M12 8v5M12 16.5v.01M12 3 2.5 20h19z",
@@ -1634,7 +1635,7 @@ function welcome(found = {}) {
     found.kind === "failed" && h("p", { class: "notice" }, icon("alert"), `No pude abrir ${found.name}. ${found.message}`),
     h("div", { class: "stack" }, stack,
       h("button", { class: first && "primary", onclick: actions.new }, "Empezar de cero"),
-      h("button", { onclick: actions.open }, "Abrir mi archivo"))));
+      h("button", { onclick: actions.open }, icon("folder"), "Abrir mi archivo"))));
 }
 
 // ---- Teclado ----

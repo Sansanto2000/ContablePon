@@ -440,7 +440,7 @@ function welcome(found = {}) {
     found.kind === "failed" && h("p", { class: "notice" }, icon("alert"), `No pude abrir ${found.name}. ${found.message}`),
     h("div", { class: "stack" }, stack,
       h("button", { class: first && "primary", onclick: actions.new }, "Empezar de cero"),
-      h("button", { onclick: actions.open }, "Abrir mi archivo"))));
+      h("button", { onclick: actions.open }, icon("folder"), "Abrir mi archivo"))));
 }
 
 // ---- Teclado ----
