@@ -75,4 +75,5 @@ node tests/ui.js                                  # pruebas en navegador (requie
 
 - `core/`: modelo, inflación, saldos, edición, importación y exportación en Rust, compilado a WebAssembly.
 - `web/`: interfaz, archivo local y descarga de índices.
+- `tools/artifact.py`: arma la versión para publicar como artefacto de Claude, con los índices del día.
 - `tools/gen_fixture.py`: genera la planilla inventada que usan las pruebas.
