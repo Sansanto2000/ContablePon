@@ -144,19 +144,20 @@ function sidebar() {
     h("section", { class: "totals", "aria-label": "Totales" },
       total("Te deben", totals.owed_ars, totals.owed_usd) || h("div", { class: "total" }, h("span", {}, "Te deben"), h("strong", {}, brief(0, "ARS"))),
       total("Debés", totals.owe_ars, totals.owe_usd)),
-    h("section", {},
-      h("div", { class: "side-head" }, h("h2", {}, "Cuentas"),
-        h("button", { class: "icon add-account", title: "Nueva cuenta", "aria-label": "Nueva cuenta", "data-key": "add-account", onclick: actions.add }, icon("plus"))),
-      loans.length > 0 && accountList(loans)),
-    own.length > 0 ? accountGroup("Fondos propios", own, own.length > 1 && [totals.own_ars, totals.own_usd]) : "",
+    accountGroup("loan", "Cuentas", loans),
+    own.length > 0 ? accountGroup("own", "Fondos propios", own, own.length > 1 && [totals.own_ars, totals.own_usd]) : "",
     archived.length > 0 ? h("details", { open: archived.some((a) => a.id === state.account) },
       h("summary", {}, `Archivadas (${archived.length})`), accountList(archived)) : "",
   ];
 }
 
-function accountGroup(title, list, sums) {
+function accountGroup(kind, title, list, sums) {
+  const label = NEW_ACCOUNT[kind];
   const total = sums && [[sums[0], "ARS"], [sums[1], "USD"]].filter(([cents]) => cents).map(([cents, currency]) => brief(cents, currency)).join(" · ");
-  return h("section", {}, h("h2", {}, title, total && h("span", {}, total)), accountList(list));
+  return h("section", {},
+    h("div", { class: "side-head" }, h("h2", {}, title, total && h("span", {}, total)),
+      h("button", { class: "icon", title: label, "aria-label": label, "data-key": `new-${kind}`, onclick: () => accountDialog(null, kind) }, icon("plus"))),
+    list.length > 0 && accountList(list));
 }
 
 const accountList = (list) => h("ul", { class: "accounts" }, list.map((account) => h("li", {}, h("a", {
@@ -174,7 +175,7 @@ const startScreen = (notice, ...before) => h("div", { class: "welcome" },
   h("h1", { class: "sr" }, "ContablePon"),
   notice && h("p", { class: "notice" }, icon("alert"), notice),
   h("div", { class: "stack" }, before,
-    h("button", { class: !before.length && "primary", onclick: actions.add }, "Nueva cuenta"),
+    h("button", { class: !before.length && "primary", onclick: actions.add }, NEW_ACCOUNT.loan),
     h("button", { onclick: actions.open }, icon("folder"), "Abrir mi archivo")));
 
 function accountScreen() {

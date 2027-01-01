@@ -89,7 +89,7 @@ class App {
     await this.page.waitForSelector(".accounts");
   }
   async account(name) {
-    if (!await this.page.locator("dialog").count()) await this.page.locator(".add-account").click();
+    if (!await this.page.locator("dialog").count()) await this.page.locator("[data-key=new-loan]").click();
     await this.page.fill("[name=name]", name);
     await this.click("Crear cuenta");
     await this.page.waitForSelector(`h1:text-is("${name}")`);
@@ -206,7 +206,7 @@ const tests = {
     await app.click("Guardar");
     assert.match(await app.text(".problem"), /todavía no llegó/);
     await page.keyboard.press("Escape");
-    await app.page.click(".add-account");
+    await app.page.click("[data-key=new-loan]");
     await page.fill("[name=name]", "ana");
     await app.click("Crear cuenta");
     assert.match(await app.text(".problem"), /Ya hay una cuenta/);
@@ -456,6 +456,17 @@ const tests = {
     await app.click("Compartir");
     await app.click("Copiar texto");
     assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^Lucía · resumen al 15\/06\/2026/);
+  },
+
+  async "agregar un fondo propio"(app) {
+    const { page } = app;
+    await app.sample();
+    await app.click("Nuevo fondo propio");
+    assert.equal(await page.isChecked("[name=kind][value=own]"), true);
+    await page.fill("[name=name]", "Viaje");
+    await app.click("Crear cuenta");
+    await page.waitForSelector("h1:text-is('Viaje')");
+    assert.equal(await page.locator("#side section:has-text('Fondos propios') .accounts li").count(), 2);
   },
 
   async "solo con teclado"(app) {

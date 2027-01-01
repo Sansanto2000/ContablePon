@@ -97,8 +97,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 .total strong { font-size: 1.125rem; line-height: 1.3; }
 .total:first-child strong { font-size: 1.6rem; letter-spacing: -.02em; }
 .total:first-child strong + strong { font-size: 1.125rem; letter-spacing: 0; }
-.side-head { display: flex; align-items: center; justify-content: space-between; margin-right: -10px; }
-#side .side-head h2 { padding: 0; }
+.side-head { display: flex; align-items: center; gap: 8px; margin-right: -10px; }
+#side .side-head h2 { flex: 1; padding: 0; }
 #side h2 { display: flex; justify-content: space-between; gap: 12px; font-size: .875rem; color: var(--muted); font-weight: 500; padding: 0 0 6px; }
 .accounts { list-style: none; display: grid; gap: 2px; }
 .accounts a { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; margin: 0 -12px; min-height: 52px; align-items: center; border-radius: 12px; color: inherit; text-decoration: none; }
@@ -1050,11 +1050,13 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
   amount.focus();
 }
 
-function accountDialog(account) {
-  const kind = account?.kind ?? "loan";
+const NEW_ACCOUNT = { loan: "Nueva cuenta", own: "Nuevo fondo propio" };
+
+/** `kind` es el tipo que viene elegido en una cuenta nueva. */
+function accountDialog(account, kind = account?.kind ?? "loan") {
   const form = h("form", { novalidate: true, class: "form" },
     field("Nombre", h("input", { name: "name", maxlength: 60, required: true, value: account?.name ?? "", autocomplete: "off", placeholder: "Una persona o un proyecto" })),
-    more("Más opciones", Boolean(account),
+    more("Más opciones", Boolean(account) || kind === "own",
       choice("Qué es", "kind", [["loan", "Terceros", "person"], ["own", "Fondo propio", "savings"]], kind),
       h("p", { class: "hint own", role: "status" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben ni se ajusta por inflación."),
       field("Nota", h("input", { name: "note", maxlength: 200, value: account?.note ?? "", autocomplete: "off" }))),
@@ -1091,7 +1093,7 @@ function accountDialog(account) {
     if (answer === "yes" && run({ do: "delete_account", id: account.id })) toast("Cuenta borrada.", { label: "Deshacer", run: undo });
   }
 
-  const { dialog } = openDialog(account ? "Editar cuenta" : "Nueva cuenta", form);
+  const { dialog } = openDialog(account ? "Editar cuenta" : NEW_ACCOUNT[kind], form);
   form.elements.name.focus();
 }
 
@@ -1337,19 +1339,20 @@ function sidebar() {
     h("section", { class: "totals", "aria-label": "Totales" },
       total("Te deben", totals.owed_ars, totals.owed_usd) || h("div", { class: "total" }, h("span", {}, "Te deben"), h("strong", {}, brief(0, "ARS"))),
       total("Debés", totals.owe_ars, totals.owe_usd)),
-    h("section", {},
-      h("div", { class: "side-head" }, h("h2", {}, "Cuentas"),
-        h("button", { class: "icon add-account", title: "Nueva cuenta", "aria-label": "Nueva cuenta", "data-key": "add-account", onclick: actions.add }, icon("plus"))),
-      loans.length > 0 && accountList(loans)),
-    own.length > 0 ? accountGroup("Fondos propios", own, own.length > 1 && [totals.own_ars, totals.own_usd]) : "",
+    accountGroup("loan", "Cuentas", loans),
+    own.length > 0 ? accountGroup("own", "Fondos propios", own, own.length > 1 && [totals.own_ars, totals.own_usd]) : "",
     archived.length > 0 ? h("details", { open: archived.some((a) => a.id === state.account) },
       h("summary", {}, `Archivadas (${archived.length})`), accountList(archived)) : "",
   ];
 }
 
-function accountGroup(title, list, sums) {
+function accountGroup(kind, title, list, sums) {
+  const label = NEW_ACCOUNT[kind];
   const total = sums && [[sums[0], "ARS"], [sums[1], "USD"]].filter(([cents]) => cents).map(([cents, currency]) => brief(cents, currency)).join(" · ");
-  return h("section", {}, h("h2", {}, title, total && h("span", {}, total)), accountList(list));
+  return h("section", {},
+    h("div", { class: "side-head" }, h("h2", {}, title, total && h("span", {}, total)),
+      h("button", { class: "icon", title: label, "aria-label": label, "data-key": `new-${kind}`, onclick: () => accountDialog(null, kind) }, icon("plus"))),
+    list.length > 0 && accountList(list));
 }
 
 const accountList = (list) => h("ul", { class: "accounts" }, list.map((account) => h("li", {}, h("a", {
@@ -1367,7 +1370,7 @@ const startScreen = (notice, ...before) => h("div", { class: "welcome" },
   h("h1", { class: "sr" }, "ContablePon"),
   notice && h("p", { class: "notice" }, icon("alert"), notice),
   h("div", { class: "stack" }, before,
-    h("button", { class: !before.length && "primary", onclick: actions.add }, "Nueva cuenta"),
+    h("button", { class: !before.length && "primary", onclick: actions.add }, NEW_ACCOUNT.loan),
     h("button", { onclick: actions.open }, icon("folder"), "Abrir mi archivo")));
 
 function accountScreen() {

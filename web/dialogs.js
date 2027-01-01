@@ -100,11 +100,13 @@ function moveDialog({ account, currency = "ARS", kind = "loan", item }) {
   amount.focus();
 }
 
-function accountDialog(account) {
-  const kind = account?.kind ?? "loan";
+const NEW_ACCOUNT = { loan: "Nueva cuenta", own: "Nuevo fondo propio" };
+
+/** `kind` es el tipo que viene elegido en una cuenta nueva. */
+function accountDialog(account, kind = account?.kind ?? "loan") {
   const form = h("form", { novalidate: true, class: "form" },
     field("Nombre", h("input", { name: "name", maxlength: 60, required: true, value: account?.name ?? "", autocomplete: "off", placeholder: "Una persona o un proyecto" })),
-    more("Más opciones", Boolean(account),
+    more("Más opciones", Boolean(account) || kind === "own",
       choice("Qué es", "kind", [["loan", "Terceros", "person"], ["own", "Fondo propio", "savings"]], kind),
       h("p", { class: "hint own", role: "status" }, "Un fondo propio, como tus ahorros, no suma en lo que te deben ni se ajusta por inflación."),
       field("Nota", h("input", { name: "note", maxlength: 200, value: account?.note ?? "", autocomplete: "off" }))),
@@ -141,7 +143,7 @@ function accountDialog(account) {
     if (answer === "yes" && run({ do: "delete_account", id: account.id })) toast("Cuenta borrada.", { label: "Deshacer", run: undo });
   }
 
-  const { dialog } = openDialog(account ? "Editar cuenta" : "Nueva cuenta", form);
+  const { dialog } = openDialog(account ? "Editar cuenta" : NEW_ACCOUNT[kind], form);
   form.elements.name.focus();
 }
 
