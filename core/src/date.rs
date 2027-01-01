@@ -73,6 +73,14 @@ impl Date {
         Month { year: self.year, month: self.month }
     }
 
+    pub fn next(self) -> Self {
+        if self.day < self.month().days() {
+            Self { day: self.day + 1, ..self }
+        } else {
+            self.month().next().first_day()
+        }
+    }
+
     /// `dd/mm/aaaa`, como se escribe en Argentina.
     pub fn local(self) -> String {
         format!("{:02}/{:02}/{}", self.day, self.month, self.year)

@@ -202,7 +202,7 @@ function accountScreen() {
     ledger.returned !== 0 && stat(account.kind === "own" ? "Retiros" : "Devuelto", ledger.returned),
     ledger.inflation !== 0 && stat("Inflación", ledger.inflation),
   ].filter(Boolean);
-  const charted = ledger.history.length > 2;
+  const charted = ledger.history.length > 1;
 
   return [
     h("div", { class: "head" },

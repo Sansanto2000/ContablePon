@@ -190,6 +190,10 @@ const tests = {
     await app.click("Guardar");
     await page.waitForSelector("dialog", { state: "detached" });
     assert.equal(await app.balance(), "$ 60,00");
+    // Con un solo día no hay evolución; con dos, ya sí.
+    assert.equal(await page.locator(".chart").count(), 0);
+    await app.add("Presté", "40", { date: "2026-06-14" });
+    assert.match(await page.getAttribute(".chart", "aria-label"), /14\/06\/2026: \$\s40,00\. 15\/06\/2026: \$\s100,00/);
   },
 
   async "errores junto al campo"(app) {

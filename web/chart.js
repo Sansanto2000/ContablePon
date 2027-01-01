@@ -1,4 +1,4 @@
-// Evolución del saldo al cierre de cada mes. Los mismos valores están en la tabla de movimientos.
+// Evolución del saldo al cierre de cada mes o, si hay poca historia, de cada día. Los mismos valores están en la tabla de movimientos.
 
 const HEIGHT = 140;
 const PAD = { top: 12, right: 12, bottom: 24, left: 52 };
@@ -13,6 +13,10 @@ function ticks(min, max, count = 3) {
   return out;
 }
 
+// Un punto es un mes (`2026-05`) o un día (`2026-05-30`).
+const when = (at) => (at.length > 7 ? dateLocal(at) : capital(monthName(at)));
+const short = (at) => (at.length > 7 ? `${+at.slice(8)} ${monthShort(at).split(" ")[0]}` : monthShort(at));
+
 function balanceChart(history, currency, label) {
   const box = h("div", { class: "chart", tabindex: "0", role: "img" });
   const tip = h("div", { class: "tip", hidden: true });
@@ -22,7 +26,7 @@ function balanceChart(history, currency, label) {
   let active = -1;
   let draw = () => {};
 
-  const describe = (i) => `${capital(monthName(history[i].month))}: ${money(values[i], currency)}`;
+  const describe = (i) => `${when(history[i].at)}: ${money(values[i], currency)}`;
   box.setAttribute("aria-label", `${label}. ${describe(0)}. ${describe(values.length - 1)}. Flechas para recorrer.`);
 
   function paint() {
@@ -44,7 +48,7 @@ function balanceChart(history, currency, label) {
         // Desde el final hacia atrás, para que el mes actual siempre tenga etiqueta.
         if ((values.length - 1 - i) % every) return null;
         const anchor = i === values.length - 1 ? "end" : i === 0 ? "start" : "middle";
-        return s("text", { x: x(i), y: HEIGHT - 6, "text-anchor": anchor }, monthShort(point.month));
+        return s("text", { x: x(i), y: HEIGHT - 6, "text-anchor": anchor }, short(point.at));
       }),
       s("path", { class: "area", d: `${path}L${x(values.length - 1)} ${y(0)}L${x(0)} ${y(0)}Z` }),
       s("path", { class: "line", d: path }),
@@ -57,7 +61,7 @@ function balanceChart(history, currency, label) {
       if (active < 0) return;
       cursor.setAttribute("transform", `translate(${x(active)} 0)`);
       cursor.lastChild.setAttribute("cy", y(values[active]));
-      tip.replaceChildren(h("strong", {}, money(values[active], currency)), h("span", {}, capital(monthName(history[active].month))));
+      tip.replaceChildren(h("strong", {}, money(values[active], currency)), h("span", {}, when(history[active].at)));
       const half = tip.offsetWidth / 2;
       tip.style.left = `${Math.min(Math.max(x(active), half), width - half)}px`;
     };
