@@ -97,13 +97,24 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 .total strong { font-size: 1.125rem; line-height: 1.3; }
 .total:first-child strong { font-size: 1.6rem; letter-spacing: -.02em; }
 .total:first-child strong + strong { font-size: 1.125rem; letter-spacing: 0; }
-.side-head { display: flex; align-items: center; gap: 8px; margin-right: -10px; }
-#side .side-head h2 { flex: 1; padding: 0; }
-#side h2 { display: flex; justify-content: space-between; gap: 12px; font-size: .875rem; color: var(--muted); font-weight: 500; padding: 0 0 6px; }
-.accounts { list-style: none; display: grid; gap: 2px; }
-.accounts a { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; margin: 0 -12px; min-height: 52px; align-items: center; border-radius: 12px; color: inherit; text-decoration: none; }
+/* Cada sección es una tarjeta: título arriba y una línea entre cuentas. */
+.group { flex: none; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.side-head { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 16px; }
+.side-head h2 { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; font-size: 1rem; font-weight: 700; }
+.side-head h2 span { font-size: .875rem; font-weight: 500; color: var(--muted); }
+.group > summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 4px 21px 4px 16px; color: var(--muted); font-weight: 600; list-style: none; }
+.group > summary::-webkit-details-marker { display: none; }
+.group > summary::after { content: ""; width: 8px; height: 8px; margin-bottom: 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.group[open] > summary::after { margin-bottom: -4px; transform: rotate(-135deg); }
+.group > summary:hover { background: var(--hover); }
+.none { padding: 12px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9375rem; }
+.accounts { list-style: none; }
+.accounts li { border-top: 1px solid var(--line); }
+.accounts a { display: flex; justify-content: space-between; gap: 12px; padding: 8px 16px; min-height: 52px; align-items: center; color: inherit; text-decoration: none; }
 .accounts a:hover { background: var(--hover); }
-.accounts a[aria-current] { background: var(--soft); }
+.accounts a[aria-current] { background: var(--soft); box-shadow: inset 4px 0 var(--accent); }
+/* La tarjeta recorta lo que sobresale. */
+.group a:focus-visible, .group summary:focus-visible, .group button:focus-visible { outline-offset: -3px; }
 .accounts .name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .sums { display: grid; text-align: right; white-space: nowrap; }
 
@@ -1369,7 +1380,7 @@ function sidebar() {
       total("Debés", totals.owe_ars, totals.owe_usd)),
     accountGroup("loan", "Cuentas", loans),
     accountGroup("own", "Fondos propios", own, own.length > 1 && [totals.own_ars, totals.own_usd]),
-    archived.length > 0 ? h("details", { open: archived.some((a) => a.id === state.account) },
+    archived.length > 0 ? h("details", { class: "group", open: archived.some((a) => a.id === state.account) },
       h("summary", {}, `Archivadas (${archived.length})`), accountList(archived)) : "",
   ];
 }
@@ -1377,10 +1388,10 @@ function sidebar() {
 function accountGroup(kind, title, list, sums) {
   const label = NEW_ACCOUNT[kind];
   const total = sums && [[sums[0], "ARS"], [sums[1], "USD"]].filter(([cents]) => cents).map(([cents, currency]) => brief(cents, currency)).join(" · ");
-  return h("section", {},
+  return h("section", { class: "group" },
     h("div", { class: "side-head" }, h("h2", {}, title, total && h("span", {}, total)),
       h("button", { class: "icon", title: label, "aria-label": label, "data-key": `new-${kind}`, onclick: () => accountDialog(null, kind) }, icon("plus"))),
-    list.length > 0 && accountList(list));
+    list.length > 0 ? accountList(list) : h("p", { class: "none" }, kind === "own" ? "Todavía no hay fondos propios." : "No hay cuentas activas."));
 }
 
 const accountList = (list) => h("ul", { class: "accounts" }, list.map((account) => h("li", {}, h("a", {

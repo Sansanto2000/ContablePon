@@ -143,7 +143,7 @@ function sidebar() {
       total("Debés", totals.owe_ars, totals.owe_usd)),
     accountGroup("loan", "Cuentas", loans),
     accountGroup("own", "Fondos propios", own, own.length > 1 && [totals.own_ars, totals.own_usd]),
-    archived.length > 0 ? h("details", { open: archived.some((a) => a.id === state.account) },
+    archived.length > 0 ? h("details", { class: "group", open: archived.some((a) => a.id === state.account) },
       h("summary", {}, `Archivadas (${archived.length})`), accountList(archived)) : "",
   ];
 }
@@ -151,10 +151,10 @@ function sidebar() {
 function accountGroup(kind, title, list, sums) {
   const label = NEW_ACCOUNT[kind];
   const total = sums && [[sums[0], "ARS"], [sums[1], "USD"]].filter(([cents]) => cents).map(([cents, currency]) => brief(cents, currency)).join(" · ");
-  return h("section", {},
+  return h("section", { class: "group" },
     h("div", { class: "side-head" }, h("h2", {}, title, total && h("span", {}, total)),
       h("button", { class: "icon", title: label, "aria-label": label, "data-key": `new-${kind}`, onclick: () => accountDialog(null, kind) }, icon("plus"))),
-    list.length > 0 && accountList(list));
+    list.length > 0 ? accountList(list) : h("p", { class: "none" }, kind === "own" ? "Todavía no hay fondos propios." : "No hay cuentas activas."));
 }
 
 const accountList = (list) => h("ul", { class: "accounts" }, list.map((account) => h("li", {}, h("a", {
